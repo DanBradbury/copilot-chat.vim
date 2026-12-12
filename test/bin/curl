@@ -1,0 +1,5 @@
+#!/bin/sh
+# Stub used by test/run.vim so tests never reach the network.
+# Behaves like curl failing to connect (exit code 7).
+echo "curl stub: network disabled in tests" >&2
+exit 7

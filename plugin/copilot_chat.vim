@@ -25,7 +25,6 @@ g:copilot_chat_message_history_limit = get(g:, 'copilot_chat_message_history_lim
 g:copilot_chat_syntax_debounce_ms = get(g:, 'copilot_chat_syntax_debounce_ms', 300)
 g:copilot_chat_file_cache_timeout = get(g:, 'copilot_chat_file_cache_timeout', 5)
 g:copilot_chat_token = ''
-g:copilot_chat_device_token = {}
 g:copilot_chat_available_models = []
 g:copilot_chat_model_multipliers = {}
 
@@ -46,23 +45,6 @@ command! -nargs=0 CopilotChatToggle _buffer.ToggleActiveChat()
 command! -nargs=0 CopilotChatUsage api.GetUsage()
 
 vnoremap <silent> <Plug>CopilotChatAddSelection :<C-u>call copilot_chat#buffer#AddSelection()<CR>
-
-#requires a wrapper for use in autocmds
-def OnDeleteWrapper(a: string): void
-  _buffer.OnDelete(str2nr(a))
-enddef
-
-def ApplyCodeBlockSyntaxWrapper(): void
-  _buffer.ApplyCodeBlockSyntax()
-enddef
-
-def CheckForMacroWrapper(): void
-  _buffer.CheckForMacro()
-enddef
-
-def ResizeWrapper(): void
-  _buffer.Resize()
-enddef
 
 augroup CopilotChat
   autocmd!

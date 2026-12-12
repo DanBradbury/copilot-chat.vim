@@ -1,4 +1,3 @@
----
 name: Test
 
 on:
@@ -9,21 +8,47 @@ on:
   workflow_dispatch:
 
 jobs:
-  vader:
+  test:
+    name: vim ${{ matrix.vim }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        vim: [stable, nightly]
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
+
+      - uses: rhysd/action-setup-vim@v1
+        id: vim
         with:
-          fetch-depth: 0
+          version: ${{ matrix.vim }}
 
-      - name: Install + Setup Vim
+      - name: Run tests
+        shell: bash
+        env:
+          VIM: ${{ steps.vim.outputs.executable }}
+          COVERAGE: ${{ matrix.vim == 'stable' && '1' || '' }}
         run: |
-          sudo apt-get install vim
-          mkdir -p ~/.vim/bundle
-          git clone https://github.com/VundleVim/Vundle.vim.git ~/.vim/bundle/Vundle.vim
-          cp .devcontainer/vimrc ~/.vimrc && vim +PluginInstall +qall
-          cp -r * ~/.vim/bundle/copilot-chat.vim/
+          "$VIM" --version | head -2
+          ./run-tests.sh | tee test-output.txt
 
-      - name: vim tests
+      - name: Coverage summary
+        if: always() && matrix.vim == 'stable'
+        shell: bash
         run: |
-          vim '+Vader! test/*.vader'
+          {
+            echo '### Coverage (vim stable)'
+            echo '```'
+            sed -n '/^Coverage/,$p' test-output.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage details
+        if: always() && matrix.vim == 'stable'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            test/coverage-missed.txt
+            test/profile.log
+          if-no-files-found: ignore

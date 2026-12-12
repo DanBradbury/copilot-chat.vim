@@ -17,12 +17,42 @@ git checkout -b my_new_branch
 4. Run `move.sh` to save changes to plugin location for testing
 
 ## Testing
-Tests are written with vader and include the necessary mocking in `mocks.vader` to avoid the need token generation
+Tests are plain Vim9 script with no test framework to install. Every global
+function named `Test_*` in `test/test_*.vim` is a test, and it uses Vim's
+built-in `assert_*()` functions (`:help assert-functions`). Shared helpers
+live in `test/helpers.vim`.
+
+The runner (`test/run.vim`) keeps tests away from your real setup: it uses a
+temporary `$HOME` and data directory, turns on `g:copilot_chat_test_mode`
+(which skips sign-in and token requests), and on Unix puts a stub `curl` first
+in `$PATH`, so nothing reaches the network. Before running tests it compiles every `:def`
+function in `plugin/` and `autoload/`, so a type error fails the run even in
+code no test calls.
 
 ### Running tests
 ```
-vim '+Vader! test/*' && echo Success || echo Failure
+./run-tests.sh                 # all tests
+./run-tests.sh 'toggle|config' # only tests whose name matches (regex)
+COVERAGE=1 ./run-tests.sh      # also print line and function coverage
+VIM=/path/to/vim ./run-tests.sh
 ```
+The exit code is non-zero if anything failed. Results are also written to
+`test/results.log` (with a native Windows Vim this file is the only output).
+With `COVERAGE=1`, lines that never ran are listed in
+`test/coverage-missed.txt`; open them with `:cfile test/coverage-missed.txt`.
+
+### Writing a test
+```vim
+vim9script
+import './helpers.vim' as h
+
+def g:Test_open_creates_chat_buffer()
+  CopilotChatOpen
+  assert_equal('copilot_chat', &filetype)
+  assert_equal('CopilotWelcome', h.SyntaxAt(1, 1))
+enddef
+```
+After each test the runner closes popups and wipes all buffers.
 
 ## Linting
 Linting is done with `vinter`. This is a linter for Vim scripts that checks for common mistakes and style issues.

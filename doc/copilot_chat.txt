@@ -95,7 +95,7 @@ Copilot's AI assistant directly from within their editor.
                                                        *:CopilotChatToggle*
 :CopilotChatToggle       Toggle the Copilot Chat window. If it exists, close it. If it
                          doesn't exist, open a new one. Set
-                         |g:s:copilot_chat_open_on_toggle| to 0 to prevnet new
+                         |g:copilot_chat_open_on_toggle| to 0 to prevent new
                          windows from opening.
 
 
@@ -159,7 +159,8 @@ Copilot Chat allows you to save, list, and load your chat conversations:
 Saving Chat History:
 - Use |:CopilotChatSave| [name] to save the current chat history
 - If no name is provided, a timestamp will be used automatically
-- History files are stored in `~/.vim/copilot-chat/history/` as JSON files
+- History files are stored as JSON files in the `history` folder inside
+  |g:copilot_chat_data_dir|
 
 Loading Chat History:
 - Use |:CopilotChatLoad| [name] to load a previously saved chat
@@ -276,8 +277,9 @@ always appended to the active chat window, regardless of this setting (default:
 
 g:copilot_chat_data_dir                        *g:copilot_chat_data_dir*
 
-Set to the directory where the plugin stores its data. By default, this is
-`~/.vim/copilot-chat/`.
+Set to the directory where the plugin stores its data (tokens, config.json
+and saved chat histories). By default, this is `copilot-chat/` inside the
+first 'runtimepath' entry, usually `~/.vim/copilot-chat/`.
 
 g:copilot_chat_open_on_toggle                  *g:copilot_chat_open_on_toggle*
 
