@@ -9,7 +9,6 @@ var color_index: number = 0
 var chat_count: number = 1
 var completion_active: number = 0
 var syntax_timer: number = -1
-var file_completion_timer: number = -1
 var file_list_cache: list<string> = []
 var file_list_cache_time: number = 0
 var copilot_list_chat_buffer: number = get(g:, 'copilot_list_chat_buffer', 0)

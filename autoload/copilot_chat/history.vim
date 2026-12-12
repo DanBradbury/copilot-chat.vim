@@ -4,9 +4,21 @@ scriptencoding utf-8
 import autoload 'copilot_chat.vim' as base
 import autoload 'copilot_chat/buffer.vim' as _buffer
 
-var history_dir: string = expand('~/.vim/copilot-chat/history', 1)
+# Histories live in g:copilot_chat_data_dir/history. Older versions always
+# used ~/.vim/copilot-chat/history; keep reading that while the new folder
+# does not exist yet, so existing histories (e.g. on Windows, where the data
+# dir defaults to ~/vimfiles/copilot-chat) are not lost.
+def HistoryDir(): string
+  var dir = g:copilot_chat_data_dir .. '/history'
+  var legacy = expand('~/.vim/copilot-chat/history', 1)
+  if !isdirectory(dir) && isdirectory(legacy)
+    return legacy
+  endif
+  return dir
+enddef
 
 export def Save(name: string): string
+  var history_dir = HistoryDir()
   if !isdirectory(history_dir)
     mkdir(history_dir, 'p')
   endif
@@ -69,6 +81,7 @@ export def Save(name: string): string
 enddef
 
 export def Load(name: string): number
+  var history_dir = HistoryDir()
   if !isdirectory(history_dir)
     mkdir(history_dir, 'p')
     echo 'No chat history found'
@@ -109,6 +122,7 @@ export def Load(name: string): number
 enddef
 
 export def Get(): list<string>
+  var history_dir = HistoryDir()
   if !isdirectory(history_dir)
     mkdir(history_dir, 'p')
     return []
@@ -118,13 +132,8 @@ export def Get(): list<string>
 enddef
 
 export def Complete(arg_lead: string, cmd_line: any, cursor_pos: number): list<string>
-  var chats = copilot_chat#history#Get()
-
-  if empty(arg_lead)
-    return chats
-  endif
-
-  return matchfuzzy(chats, arg_lead)
+  # matchfuzzy() returns nothing for an empty pattern, so list everything.
+  return empty(arg_lead) ? Get() : matchfuzzy(Get(), arg_lead)
 enddef
 
 export def List(): void
@@ -135,7 +144,7 @@ export def List(): void
     return
   endif
 
-  echo 'Available chat historie '
+  echo 'Available chat histories:'
   for history in histories
     echom '- ' .. history
   endfor

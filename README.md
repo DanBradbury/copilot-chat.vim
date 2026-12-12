@@ -195,7 +195,7 @@ Save and restore your chat conversations:
 :CopilotChatList  " View all saved chat histories
 ```
 
-History files are stored in `~/.vim/copilot-chat/history/` as JSON files.
+History files are stored as JSON files in `history/` inside `g:copilot_chat_data_dir` (default `~/.vim/copilot-chat/history/`).
 
 ### Prompt Templates
 

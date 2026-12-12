@@ -7,10 +7,6 @@ var device_token_file: string = $'{g:copilot_chat_data_dir}/.device_token'
 var chat_token_file: string = $'{g:copilot_chat_data_dir}/.chat_token'
 
 export def VerifySignin(): void
-  if exists('g:copilot_chat_test_mode')
-    return
-  endif
-
   GetTokens()
 enddef
 
@@ -35,6 +31,10 @@ def ScheduleTokenRefresh(): void
 enddef
 
 export def GetTokens()
+  if exists('g:copilot_chat_test_mode')
+    return
+  endif
+
   if filereadable(chat_token_file)
     g:copilot_chat_token = join(readfile(chat_token_file), "\n")
     if TokenHasExpired()
