@@ -144,6 +144,9 @@ enddef
 
 def CopyToClipboard(text: string)
   if has('clipboard') && has('clipboard_working')
+    # setreg() instead of `@+ = text`: in a :def function a register name
+    # is checked at compile time, so on a Vim without +clipboard the whole
+    # function (and the sign-in flow calling it) failed with E354.
     try
       setreg('+', text)
       setreg('*', text)

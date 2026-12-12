@@ -34,7 +34,7 @@ code no test calls.
 ./run-tests.sh                 # all tests
 ./run-tests.sh 'toggle|config' # only tests whose name matches (regex)
 COVERAGE=1 ./run-tests.sh      # also print line and function coverage
-VIM=/path/to/vim ./run-tests.sh
+VIM_BIN=/path/to/vim ./run-tests.sh
 ```
 The exit code is non-zero if anything failed. Results are also written to
 `test/results.log` (with a native Windows Vim this file is the only output).

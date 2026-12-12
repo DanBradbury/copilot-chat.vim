@@ -26,10 +26,11 @@ jobs:
       - name: Run tests
         shell: bash
         env:
-          VIM: ${{ steps.vim.outputs.executable }}
+          # Not VIM: Vim reads $VIM to find its runtime files.
+          VIM_BIN: ${{ steps.vim.outputs.executable }}
           COVERAGE: ${{ matrix.vim == 'stable' && '1' || '' }}
         run: |
-          "$VIM" --version | head -2
+          "$VIM_BIN" --version | head -2
           ./run-tests.sh | tee test-output.txt
 
       - name: Coverage summary
