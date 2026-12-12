@@ -14,7 +14,7 @@ def UserStatsClose(winid: number, key: string): number
   return 1
 enddef
 
-export def GetUsage()
+export def GetUsage(): void
   var device_token_file: string = $'{g:copilot_chat_data_dir}/.device_token'
   var bearer_token = join(readfile(device_token_file), "\n")
   var token_headers = [
@@ -32,7 +32,7 @@ export def GetUsage()
   })
 enddef
 
-def HandleUserUsageExit(output: list<string>, status: number)
+def HandleUserUsageExit(output: list<string>, status: number): void
   if status == 0
     var raw_response = join(output, '')
     var response = json_decode(raw_response)
@@ -130,7 +130,7 @@ def HandleJobOutput(channel: any, msg: any): void
   endif
 enddef
 
-def HandleJobClose(channel: any, msg: any)
+def HandleJobClose(channel: any, msg: any): void
   deletebufline(g:copilot_chat_active_buffer, '$')
   var result = ''
   for line in curl_output
@@ -179,7 +179,7 @@ def HandleJobClose(channel: any, msg: any)
   setcursorcharpos(0, 3)
 enddef
 
-def HandleJobError(channel: any, msg: list<any>)
+def HandleJobError(channel: any, msg: list<any>): void
   if type(msg) == v:t_list
     var filtered_errors = filter(copy(msg), '!empty(v:val)')
     if len(filtered_errors) > 0
@@ -190,7 +190,7 @@ def HandleJobError(channel: any, msg: list<any>)
   endif
 enddef
 
-export def FetchModels()
+export def FetchModels(): void
   if exists('g:copilot_chat_test_mode')
     return
   endif
@@ -210,7 +210,7 @@ export def FetchModels()
   })
 enddef
 
-def HandleFetchModelsExit(output: list<string>, status: number)
+def HandleFetchModelsExit(output: list<string>, status: number): void
   if status == 0
     try
       var response = join(output, '')

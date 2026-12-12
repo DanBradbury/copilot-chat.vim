@@ -56,17 +56,19 @@ After each test the runner closes popups and wipes all buffers.
 
 ## Linting
 Linting is done with `vinter`. This is a linter for Vim scripts that checks for common mistakes and style issues.
-To install `vinter`, you must have Ruby installed. You can install `vinter` as a gem
+To install `vinter`, you must have Ruby installed. Install the same version CI
+uses (see `.github/workflows/lint.yml`):
 
 ```
-gem install vinter
+gem install vinter -v 0.8.0
 ```
 
-To check the formatting of your code:
+To check your code (tests are not linted):
 ```
-vinter .
+vinter . --exclude=test/
 ```
-If you get errors be sure to fix them before committing.
+CI runs this on every pull request, so fix any errors before committing.
+Project-wide rule settings live in `.vinter`.
 
 ## Making a Pull Request
 - If your PR refers to or fixes an issue, be sure to add `fixes #XXX` to the PR description. Replacing `XXX` with the respective issue number.
