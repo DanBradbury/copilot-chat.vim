@@ -247,25 +247,26 @@ export def Resize(): void
   var current_tab = tabpagenr()
 
   for tabnr in range(1, tabpagenr('$'))
-    exec 'normal!' tabnr .. 'gt'
+    execute 'normal!' tabnr .. 'gt'
     var current_window = winnr()
 
     for winnr in range(1, winnr('$'))
-      exec $':{winnr} wincmd w'
+      execute $':{winnr} wincmd w'
       if &filetype !=# 'copilot_chat'
         continue
       endif
       var width: number = winwidth(0) - 2 - getwininfo(win_getid())[0].textoff
-      exec ':%s/^ ━\+/ ' .. repeat('━', width) .. '/ge'
-      exec ':%s/^ ━\+/ ' .. repeat('━', width) .. '/ge'
-      setpos('.', getcurpos())
+      # :substitute moves the cursor to the last changed line; put it back.
+      var cursor = getcurpos()
+      execute ':%s/^ ━\+/ ' .. repeat('━', width) .. '/ge'
+      execute ':%s/^ ━\+/ ' .. repeat('━', width) .. '/ge'
+      setpos('.', cursor)
     endfor
 
-    #exec ':' .tabpagenr() . winnr() .. 'wincmd w'
-    exec ':' .. current_window .. ' wincmd w'
+    execute ':' .. current_window .. ' wincmd w'
   endfor
 
-  exec 'normal! ' .. current_tab .. 'gt'
+  execute 'normal! ' .. current_tab .. 'gt'
 enddef
 
 export def ApplyCodeBlockSyntax(): void
@@ -347,7 +348,7 @@ export def CheckForMacro(): void
 
     # Delete the pattern
     cursor(line('.'), pattern_start + 1)
-    exec 'normal! d' .. len('/tab all') .. 'l'
+    execute 'normal! d' .. len('/tab all') .. 'l'
 
     # Generate list of tabs with #file: prefix, excluding current buffer
     var tab_list: list<string> = []
@@ -371,9 +372,9 @@ export def CheckForMacro(): void
     if len(tab_list) > 0
       # Add a newline at the end of the text to be inserted
       var tabs_text: string = join(tab_list, "\n") .. "\n"
-      exec 'normal! i' .. tabs_text
+      execute 'normal! i' .. tabs_text
     else
-      exec "normal! iNo other tabs found\n"
+      execute "normal! iNo other tabs found\n"
     endif
 
     # Position cursor on the empty line

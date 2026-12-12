@@ -30,7 +30,7 @@ def ScheduleTokenRefresh(): void
   timer_start(delay_ms, (_) => GetAccessToken())
 enddef
 
-export def GetTokens()
+export def GetTokens(): void
   if exists('g:copilot_chat_test_mode')
     return
   endif
@@ -64,7 +64,7 @@ export def GetTokens()
   endif
 enddef
 
-def GetAccessToken()
+def GetAccessToken(): void
   var bearer_token = join(readfile(device_token_file), "\n")
   var token_url = 'https://api.github.com/copilot_internal/v2/token'
   var token_headers = [
@@ -85,7 +85,7 @@ def GetAccessToken()
   })
 enddef
 
-def HandleGetTokenExit(lines: list<string>, status: number)
+def HandleGetTokenExit(lines: list<string>, status: number): void
   try
     var json_response = json_decode(join(lines, ''))
     var chat_token = json_response.token
@@ -98,7 +98,7 @@ def HandleGetTokenExit(lines: list<string>, status: number)
   endtry
 enddef
 
-def HandleDeviceToken(channel: any, response: any)
+def HandleDeviceToken(channel: any, response: any): void
   var json_response = json_decode(response)
   var device_code = json_response.device_code
   var user_code = json_response.user_code
@@ -124,7 +124,7 @@ def HandleDeviceToken(channel: any, response: any)
   job_start(access_token_command, {'out_cb': function('HandleAccessToken')})
 enddef
 
-def HandleAccessToken(channel: any, response: string)
+def HandleAccessToken(channel: any, response: string): void
   var json_response = json_decode(response)
   var token = json_response.access_token
   writefile([token], device_token_file)
@@ -132,7 +132,7 @@ def HandleAccessToken(channel: any, response: string)
   GetAccessToken()
 enddef
 
-def OpenUrl(url: string)
+def OpenUrl(url: string): void
   if has('mac') || has('macunix')
     execute '!open ' .. url
   elseif has('win32') || has('win64')
@@ -142,7 +142,7 @@ def OpenUrl(url: string)
   endif
 enddef
 
-def CopyToClipboard(text: string)
+def CopyToClipboard(text: string): void
   if has('clipboard') && has('clipboard_working')
     # setreg() instead of `@+ = text`: in a :def function a register name
     # is checked at compile time, so on a Vim without +clipboard the whole
