@@ -122,7 +122,7 @@ export def Separator(role: string): string
   return label .. repeat('─', max([1, (width - strlen(label)) / strdisplaywidth('─')]))
 enddef
 
-export def AddInputSeparator(move_to_end = true): void
+export def AddInputSeparator(move_to_end: bool = true): void
   AppendMessage(Separator('user'))
   AppendMessage('')
   # A job callback may run while the user is idle or editing another split.

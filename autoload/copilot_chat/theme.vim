@@ -15,7 +15,7 @@ def Blend(base: string, tint: string, percent: number): string
   return result
 enddef
 
-def Paint(group: string, fg: string, index: number, style = 'NONE', background = ''): void
+def Paint(group: string, fg: string, index: number, style: string = 'NONE', background: string = ''): void
   execute $'highlight Copilot{group} gui={style} cterm={style} guifg={fg} ctermfg={index}' .. background
 enddef
 
