@@ -44,6 +44,8 @@ enddef
 # ---------------------------------------------------------------------------
 &runtimepath = root .. ',' .. &runtimepath .. ',' .. root .. '/after'
 set nomore noswapfile hidden
+# The chat uses box-drawing characters; don't depend on the locale of the machine.
+set encoding=utf-8
 filetype plugin indent on
 syntax on
 
