@@ -122,11 +122,20 @@ export def Separator(role: string): string
   return label .. repeat('─', max([1, (width - strlen(label)) / strdisplaywidth('─')]))
 enddef
 
-export def AddInputSeparator(): void
+export def AddInputSeparator(move_to_end = true): void
   AppendMessage(Separator('user'))
   AppendMessage('')
-  # required to move the cursor this way due to timing issue
-  timer_start(10, (_) => cursor(line('$'), 1))
+  # A job callback may run while the user is idle or editing another split.
+  # Render the completed transcript now instead of waiting for TextChanged.
+  var buf = g:copilot_chat_active_buffer
+  var win = bufwinid(buf)
+  if win != -1
+    win_execute(win, 'call copilot_chat#markdown#Refresh()')
+    if move_to_end
+      win_execute(win, 'normal! G')
+    endif
+    redraw
+  endif
 enddef
 
 export def WaitingForResponse(): void
