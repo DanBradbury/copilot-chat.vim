@@ -7,7 +7,8 @@ export def Setup(): void
   command! -buffer -register CopilotChatYankCode Yank(<q-reg>)
   augroup CopilotChatMarkdown
     autocmd! * <buffer>
-    autocmd BufEnter,TextChanged,TextChangedI,Syntax <buffer> Schedule()
+    autocmd TextChanged,TextChangedI,Syntax <buffer> Schedule()
+    autocmd BufWinEnter <buffer> Refresh()
     autocmd BufWinEnter <buffer> Display()
   augroup END
   Display()
@@ -38,6 +39,7 @@ def Schedule(): void
     var win = bufwinid(buf)
     if win != -1 && getbufvar(buf, '&filetype') ==# 'copilot_chat'
       win_execute(win, 'call copilot_chat#markdown#Refresh()')
+      redraw
     endif
   })
 enddef
@@ -51,11 +53,14 @@ def Scan(): dict<any>
   var start = 0
   var fence = ''
   var lang = ''
+  var nested = false
+  var rows = getline(1, '$')
   var n = 0
-  for row in getline(1, '$')
+  for row in rows
     n += 1
     if row =~# '^\%(You\|Copilot\) ─\+$'
       start = 0
+      nested = false
       reply = row =~# '^Copilot '
     elseif start == 0
       if reply && row =~# '^#\{1,6}\s'
@@ -69,8 +74,17 @@ def Scan(): dict<any>
         lang = matchstr(trim(row)[len(fence) :], '^\s*\zs[a-zA-Z0-9_+#-]\+\ze\%(\s\|$\)')
       endif
     elseif row =~# '^\s*' .. escape(fence, '~') .. '\+\s*$'
+      # Some replies use the same delimiter for a Markdown example and
+      # its inner code. Only pair the two closes if both are present.
+      if nested && n < len(rows) && rows[n] =~# '^\s*' .. escape(fence, '~') .. '\+\s*$'
+        nested = false
+        continue
+      endif
+      nested = false
       add(blocks, {first: start, last: n, lang: lang})
       start = 0
+    elseif index(['markdown', 'md'], tolower(lang)) >= 0 && row =~# '^\s*' .. escape(fence, '~') .. '\s*\w'
+      nested = true
     endif
   endfor
   return {blocks: blocks, headings: headings, rules: rules}
@@ -96,6 +110,11 @@ const aliases = {
 
 def IncludeLanguage(name: string): string
   var lang = get(aliases, tolower(name), tolower(name))
+  # Markdown examples must display their delimiters literally. Including
+  # Vim's Markdown syntax would conceal them and shorten the rendered row.
+  if lang ==# 'markdown' || lang ==# 'md'
+    return ''
+  endif
   if lang !~# '^[a-z0-9_]\+$' || lang ==# 'copilot_chat'
     return ''
   endif
@@ -118,11 +137,7 @@ def IncludeLanguage(name: string): string
   return ' contains=' .. cluster
 enddef
 
-def DrawPanel(block: dict<any>, width: number): void
-  # Vim counts concealed characters when wrapping inline virtual text.
-  # Leave room for both fences, even when the closing fence is longer.
-  var reserved = max([strdisplaywidth(getline(block.first)), strdisplaywidth(getline(block.last))])
-  var size = max([1, width - reserved - 1])
+def DrawPanel(block: dict<any>, width: number, size: number): void
   var label = empty(block.lang) ? '' : block.lang .. '  '
   if strlen(label) > size
     label = ''
@@ -150,6 +165,7 @@ export def Refresh(): void
   if !exists('b:copilot_languages')
     return
   endif
+  timer_stop(get(b:, 'copilot_markdown_timer', -1))
   if get(b:, 'copilot_has_blocks', false)
     syntax clear CopilotCodeBlock
   endif
@@ -165,6 +181,17 @@ export def Refresh(): void
     prop_remove({types: ['CopilotCodeShade', 'CopilotCodeLabel', 'CopilotRule'], all: true}, 1, line('$'))
   endif
   var markup = Scan()
+  # Vim counts hidden fences when wrapping virtual text. Reserve the same
+  # margin for each language, without letting long info strings shrink all panels.
+  var reserved = 0
+  if panel
+    for block in markup.blocks
+      block.margin = max([strdisplaywidth(getline(block.first)), strdisplaywidth(getline(block.last))])
+      if block.margin <= width / 2
+        reserved = max([reserved, block.margin])
+      endif
+    endfor
+  endif
   for block in markup.blocks
     var contains = IncludeLanguage(block.lang)
     execute 'syntax region CopilotCodeBlock matchgroup=CopilotCodeLang keepend'
@@ -173,7 +200,8 @@ export def Refresh(): void
     b:copilot_has_blocks = true
     if b:copilot_chat_pretty && has('textprop')
       if panel
-        DrawPanel(block, width)
+        var size = max([1, width - max([reserved, block.margin]) - 1])
+        DrawPanel(block, width, size)
       endif
       prop_add(block.first, 1, {type: 'CopilotCodeShade', end_lnum: block.last, end_col: strlen(getline(block.last)) + 1})
     endif

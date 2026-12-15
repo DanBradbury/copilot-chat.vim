@@ -155,7 +155,10 @@ def HandleJobClose(channel: any, msg: any): void
 
   _buffer.AppendMessage(_buffer.Separator('assistant'))
   _buffer.AppendMessage(response)
-  _buffer.AddInputSeparator()
+  _buffer.AddInputSeparator(false)
+  if bufnr() != g:copilot_chat_active_buffer
+    return
+  endif
 
   var wrap_width = width + 2
   var softwrap_lines = 0
@@ -175,6 +178,7 @@ def HandleJobClose(channel: any, msg: any): void
     execute 'normal! G'
   endif
   setcursorcharpos(0, 3)
+  redraw
 enddef
 
 def HandleJobError(channel: any, msg: list<any>): void
