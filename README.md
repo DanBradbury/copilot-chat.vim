@@ -129,6 +129,8 @@ filetype plugin indent on
 | ---- | --- | ------ |
 | Normal | `<CR>` | Submit current prompt |
 | Normal | `<leader>cy` | Yank the current code block without its fences |
+| Normal | `]]` / `[[` | Jump to the next / previous reply heading |
+| Normal | `]c` / `[c` | Jump to the next / previous code block |
 | Normal (Models popup) | `<CR>` or `<Space>` | Select the highlighted model |
 
 ### Reading and copying replies
@@ -138,6 +140,12 @@ quotes and inline code use Vim syntax highlighting and concealment. Fenced
 blocks show a right-aligned language label, inset code and a shaded background.
 The padding and label are virtual text, so they stay out of the clipboard.
 This works without installing PrettyView.
+
+Main headings and section numbers use amber, while subheadings use blue.
+The accents blend with your colorscheme in GUI and true-color Vim. Dividers
+and code backgrounds follow the editor background. Changing colorschemes
+updates open chats automatically. Terminals with fewer colors use a fallback
+palette.
 
 - Use normal Vim yanks to copy the original Markdown, including hidden markup.
 - Put the cursor inside a fenced block or on either fence and press `<leader>cy`

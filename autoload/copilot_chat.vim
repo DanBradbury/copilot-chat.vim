@@ -45,18 +45,12 @@ enddef
 export def SubmitMessage(): void
   auth.GetTokens()
   var messages = []
-  var pattern = ' ━\+$'
+  var pattern = _buffer.SEPARATOR
   var all_file_lists = []
   cursor(1, 1)
 
   while search(pattern, 'W') > 0
-    var header_line = getline('.')
-    var role = 'user'
-    # Check separator icon to determine message role
-    # Separator with  icon indicates assistant response, otherwise user message
-    if stridx(header_line, ' ') != -1
-      role = 'assistant'
-    endif
+    var role = getline('.') =~# '^Copilot ' ? 'assistant' : 'user'
     var start_line: number = line('.') + 1
     var end_line: number = search(pattern, 'W')
     if end_line == 0

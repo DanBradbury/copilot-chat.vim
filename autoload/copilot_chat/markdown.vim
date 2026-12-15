@@ -43,7 +43,10 @@ def Schedule(): void
 enddef
 
 # Fence positions are one-based and inclusive. Never cross a message boundary.
-def Blocks(): list<dict<any>>
+def Scan(): dict<any>
+  var headings: list<number> = []
+  var rules: list<number> = []
+  var reply = false
   var blocks: list<dict<any>> = []
   var start = 0
   var fence = ''
@@ -51,9 +54,15 @@ def Blocks(): list<dict<any>>
   var n = 0
   for row in getline(1, '$')
     n += 1
-    if row =~# '^[] ━\+$'
+    if row =~# '^\%(You\|Copilot\) ─\+$'
       start = 0
+      reply = row =~# '^Copilot '
     elseif start == 0
+      if reply && row =~# '^#\{1,6}\s'
+        add(headings, n)
+      elseif reply && row =~# '^---\+\s*$'
+        add(rules, n)
+      endif
       fence = matchstr(row, '^\s*\zs\%(`\{3,}\|\~\{3,}\)')
       if !empty(fence)
         start = n
@@ -64,11 +73,11 @@ def Blocks(): list<dict<any>>
       start = 0
     endif
   endfor
-  return blocks
+  return {blocks: blocks, headings: headings, rules: rules}
 enddef
 
 def Yank(reg: string): void
-  for block in Blocks()
+  for block in Scan().blocks
     if block.first <= line('.') && line('.') <= block.last
       if block.last == block.first + 1
         echo 'Empty code block'
@@ -150,11 +159,13 @@ export def Refresh(): void
   if has('textprop')
     if empty(prop_type_get('CopilotCodeShade', {bufnr: bufnr()}))
       prop_type_add('CopilotCodeShade', {bufnr: bufnr(), highlight: 'CopilotCodeShade', combine: true})
+      prop_type_add('CopilotRule', {bufnr: bufnr(), highlight: 'CopilotRule'})
       prop_type_add('CopilotCodeLabel', {bufnr: bufnr(), highlight: 'CopilotCodeLabel'})
     endif
-    prop_remove({types: ['CopilotCodeShade', 'CopilotCodeLabel'], all: true}, 1, line('$'))
+    prop_remove({types: ['CopilotCodeShade', 'CopilotCodeLabel', 'CopilotRule'], all: true}, 1, line('$'))
   endif
-  for block in Blocks()
+  var markup = Scan()
+  for block in markup.blocks
     var contains = IncludeLanguage(block.lang)
     execute 'syntax region CopilotCodeBlock matchgroup=CopilotCodeLang keepend'
       .. (panel ? ' concealends' : '')
@@ -165,6 +176,31 @@ export def Refresh(): void
         DrawPanel(block, width)
       endif
       prop_add(block.first, 1, {type: 'CopilotCodeShade', end_lnum: block.last, end_col: strlen(getline(block.last)) + 1})
+    endif
+  endfor
+  if panel
+    for n in markup.rules
+      var cells = width - strdisplaywidth(getline(n)) - 1
+      prop_add(n, 1, {type: 'CopilotRule', text: repeat('─', max([1, cells / strdisplaywidth('─')]))})
+    endfor
+  endif
+enddef
+
+export def Jump(code: bool, forward: bool): void
+  var markup = Scan()
+  var targets: list<number> = code ? [] : markup.headings
+  if code
+    for block in markup.blocks
+      if block.last > block.first + 1
+        add(targets, block.first + 1)
+      endif
+    endfor
+  endif
+  for n in (forward ? targets : reverse(targets))
+    if forward ? n > line('.') : n < line('.')
+      normal! m'
+      cursor(n, 1)
+      return
     endif
   endfor
 enddef

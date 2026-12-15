@@ -5,6 +5,7 @@ import autoload 'copilot_chat.vim' as copilot
 import autoload 'copilot_chat/api.vim' as api
 import autoload 'copilot_chat/buffer.vim' as _buffer
 import autoload 'copilot_chat/markdown.vim' as markdown
+import autoload 'copilot_chat/theme.vim' as theme
 import autoload 'copilot_chat/config.vim' as config
 import autoload 'copilot_chat/history.vim' as history
 import autoload 'copilot_chat/models.vim' as models
@@ -51,6 +52,7 @@ augroup CopilotChat
   autocmd!
   autocmd FileType copilot_chat autocmd BufDelete <buffer> _buffer.OnDelete(expand('<abuf>'))
   autocmd FileType copilot_chat markdown.Setup()
+  autocmd ColorScheme * if hlexists('CopilotHeading') | theme.Apply() | endif
   autocmd FileType copilot_chat autocmd TextChangedI <buffer> _buffer.CheckForMacro()
   if has('patch-9.0.0917')
     autocmd VimResized,WinResized * _buffer.Resize()
