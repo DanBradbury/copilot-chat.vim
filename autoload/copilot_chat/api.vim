@@ -151,11 +151,9 @@ def HandleJobClose(channel: any, msg: any): void
 
   var response = split(result, "\n")
   var width = winwidth(0) - 2 - getwininfo(win_getid())[0].textoff
-  var separator = ' '
-  separator ..= repeat('━', width)
   var response_start = line('$') + 1
 
-  _buffer.AppendMessage(separator)
+  _buffer.AppendMessage(_buffer.Separator('assistant'))
   _buffer.AppendMessage(response)
   _buffer.AddInputSeparator()
 

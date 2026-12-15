@@ -2,18 +2,16 @@ vim9script
 scriptencoding utf-8
 
 import autoload 'copilot_chat/config.vim' as config
+import autoload 'copilot_chat/theme.vim' as theme
 import autoload 'copilot_chat/markdown.vim' as markdown
 
-var colors_gui: list<string> = ['#33FF33', '#4DFF33', '#66FF33', '#80FF33', '#99FF33', '#B3FF33', '#CCFF33', '#E6FF33', '#FFFF33']
-var colors_cterm: list<number> = [46, 118, 154, 190, 226, 227, 228, 229, 230]
-var color_index: number = 0
 var chat_count: number = 1
 var completion_active: number = 0
 var file_list_cache: list<string> = []
 var file_list_cache_time: number = 0
 var copilot_list_chat_buffer: number = get(g:, 'copilot_list_chat_buffer', 0)
 var copilot_chat_open_on_toggle: number = get(g:, 'copilot_chat_open_on_toggle', 1)
-var waiting_timer: number = 0
+export const SEPARATOR = '^\%(You\|Copilot\) ─\+$'
 
 def WindowSplit(): void
   var position: string = config.GetValue('window_position', 'right')
@@ -114,43 +112,33 @@ export def ToggleActiveChat(): void
   endif
 enddef
 
+export def Separator(role: string): string
+  var label = role ==# 'assistant' ? 'Copilot ' : 'You '
+  var width = winwidth(0) - getwininfo(win_getid())[0].textoff
+  return label .. repeat('─', max([1, (width - strlen(label)) / strdisplaywidth('─')]))
+enddef
+
 export def AddInputSeparator(): void
-  var width: number = winwidth(0) - 2 - getwininfo(win_getid())[0].textoff
-  var separator: string = ' ' .. repeat('━', width)
-  AppendMessage(separator)
+  AppendMessage(Separator('user'))
   AppendMessage('')
   # required to move the cursor this way due to timing issue
   timer_start(10, (_) => cursor(line('$'), 1))
 enddef
 
 export def WaitingForResponse(): void
+  var buf = g:copilot_chat_active_buffer
   AppendMessage('Waiting for response')
-  #waiting_timer = timer_start(500, { -> UpdateWaitingDots()}, {'repeat': -1})
-  waiting_timer = timer_start(500, function('UpdateWaitingDots'), {'repeat': -1})
-enddef
-
-
-def UpdateWaitingDots(timer: any): number
-  if !bufexists(g:copilot_chat_active_buffer)
-    timer_stop(waiting_timer)
-    return 0
-  endif
-
-  var lines: list<string> = getbufline(g:copilot_chat_active_buffer, '$')
-  if empty(lines)
-    timer_stop(waiting_timer)
-    return 0
-  endif
-
-  var current_text = lines[0]
-  if current_text =~? '^Waiting for response'
-      var dots = len(matchstr(current_text, '\..*$'))
-      var new_dots = (dots % 3) + 1
-      setbufline(g:copilot_chat_active_buffer, '$', $'Waiting for response{repeat('.', new_dots)}')
-    color_index = (color_index + 1) % len(colors_gui)
-    execute 'highlight CopilotWaiting guifg=' .. colors_gui[color_index] .. ' ctermfg=' .. colors_cterm[color_index]
-  endif
-  return 1
+  var step = 0
+  timer_start(500, (timer) => {
+    var last = getbufline(buf, '$')
+    if empty(last) || last[0] !~# '^Waiting for response\.*$'
+      timer_stop(timer)
+      return
+    endif
+    setbufline(buf, '$', 'Waiting for response' .. repeat('.', step % 3 + 1))
+    step = (step + 1) % 9
+    theme.WaitingColor(step)
+  }, {repeat: -1})
 enddef
 
 export def AddSelection(): void
@@ -192,7 +180,7 @@ export def AppendMessage(message: any): void
 enddef
 
 export def WelcomeMessage(): void
-  appendbufline(g:copilot_chat_active_buffer, 0, 'Welcome to Copilot Chat! Type your message below:')
+  appendbufline(g:copilot_chat_active_buffer, 0, 'Welcome to Copilot Chat!')
   AddInputSeparator()
 enddef
 
@@ -254,13 +242,16 @@ export def Resize(): void
       if &filetype !=# 'copilot_chat'
         continue
       endif
-      var width: number = winwidth(0) - 2 - getwininfo(win_getid())[0].textoff
-      # :substitute moves the cursor to the last changed line; put it back.
-      var cursor = getcurpos()
-      execute ':%s/^ ━\+/ ' .. repeat('━', width) .. '/ge'
-      execute ':%s/^ ━\+/ ' .. repeat('━', width) .. '/ge'
+      for n in range(1, line('$'))
+        var row = getline(n)
+        if row =~# SEPARATOR
+          var updated = Separator(row =~# '^Copilot ' ? 'assistant' : 'user')
+          if updated !=# row
+            setline(n, updated)
+          endif
+        endif
+      endfor
       markdown.Refresh()
-      setpos('.', cursor)
     endfor
 
     execute ':' .. current_window .. ' wincmd w'

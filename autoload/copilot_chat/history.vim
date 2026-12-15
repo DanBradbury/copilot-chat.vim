@@ -29,38 +29,23 @@ export def Save(name: string): string
 
   # Get chat content
   var chat_content: list<dict<any>> = []
-  var in_user_message: number = 0
-  var in_assistant_message: number = 0
   var current_message: dict<any> = {'role': '', 'content': ''}
 
-  for line in getbufline(g:copilot_chat_active_buffer, 1, '$')
-    # Skip welcome message and waiting lines
-    if line =~? '^Welcome to Copilot Chat' || line =~? '^Waiting for response'
-      continue
-    endif
-
-    # Detect separator lines
-    if line =~? ' ━\+$'
-      if !empty(current_message.content) && !empty(current_message.role)
+  var rows = getbufline(g:copilot_chat_active_buffer, 1, '$')
+  if !empty(rows) && rows[-1] =~# '^Waiting for response\.*$'
+    remove(rows, -1)
+  endif
+  for line in rows
+    if line =~# _buffer.SEPARATOR
+      if !empty(current_message.content)
         add(chat_content, current_message)
-        current_message = {'role': '', 'content': ''}
       endif
-
-      # Toggle between user and assistant messages
-      if in_user_message
-        in_user_message = 0
-        in_assistant_message = 1
-        current_message.role = 'assistant'
-      else
-        in_user_message = 1
-        in_assistant_message = 0
-        current_message.role = 'user'
-      endif
+      var role = line =~# '^Copilot ' ? 'assistant' : 'user'
+      current_message = {role: role, content: ''}
       continue
     endif
 
-    # Add content to current message if we're in a message
-    if in_user_message || in_assistant_message
+    if !empty(current_message.role)
       # Skip empty lines at the start of messages
       if empty(current_message.content) && empty(line)
         continue
@@ -109,9 +94,7 @@ export def Load(name: string): number
     if first_message
       first_message = false
     else
-      var width: number = winwidth(0) - 2
-      var separator: string = (message.role ==# 'assistant' ? ' ' : ' ') .. repeat('━', width)
-      appendbufline(g:copilot_chat_active_buffer, '$', separator)
+      appendbufline(g:copilot_chat_active_buffer, '$', _buffer.Separator(message.role))
     endif
 
     appendbufline(g:copilot_chat_active_buffer, '$', split(message.content, "\n"))

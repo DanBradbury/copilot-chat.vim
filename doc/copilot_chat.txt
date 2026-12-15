@@ -50,8 +50,7 @@ Copilot's AI assistant directly from within their editor.
 3. Write your prompt under the line separator and press <Enter> in normal
    mode to submit it.
 
-4. You should see "Waiting for response.." in the buffer to indicate work is
-   being done in the background
+4. "Waiting for response" appears with animated dots while Copilot prepares a reply.
 
 5. Enjoy your conversation with Copilot!
 
@@ -107,6 +106,8 @@ Default chat window mappings:
     <CR>             Submits current prompt (normal mode)
     <Leader>cs       Submits current prompt (normal mode)
     <Leader>cy       Yanks the current code block (normal mode)
+    ]] / [[          Next / previous heading in Copilot replies
+    ]c / [c          Next / previous nonempty fenced code block
 
                                                         *:CopilotChatPretty*
 :CopilotChatPretty   Toggle styled Markdown in this chat. Ordinary yanks
@@ -266,6 +267,9 @@ Example configuration:
 
 g:copilot_chat_pretty                                *g:copilot_chat_pretty*
 Set to 0 to open chats with raw Markdown. The default is 1.
+The ColorScheme event refreshes the chat palette. CopilotHeading and
+CopilotNumber use amber, CopilotSection uses blue, and CopilotUser uses teal.
+The code background and separator lines follow the Normal highlight group.
 
 g:copilot_chat_disable_mappings                *g:copilot_chat_disable_mappings*
 
