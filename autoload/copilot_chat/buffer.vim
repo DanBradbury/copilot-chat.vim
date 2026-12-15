@@ -39,6 +39,10 @@ export def Create(): void
   setlocal buftype=nofile
   setlocal bufhidden=hide
   setlocal noswapfile
+  # vim-trailing-whitespace checks this list on FileType and insert transitions.
+  if exists('g:extra_whitespace_ignored_filetypes') && index(g:extra_whitespace_ignored_filetypes, 'copilot_chat') < 0
+    add(g:extra_whitespace_ignored_filetypes, 'copilot_chat')
+  endif
   setlocal filetype=copilot_chat
   if !copilot_list_chat_buffer
     setlocal nobuflisted
