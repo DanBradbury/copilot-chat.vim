@@ -28,7 +28,7 @@ enddef
 def Toggle(): void
   b:copilot_chat_pretty = !b:copilot_chat_pretty
   Display()
-  &l:syntax = 'copilot_chat'
+  execute 'setlocal syntax=copilot_chat'
   Refresh()
 enddef
 
