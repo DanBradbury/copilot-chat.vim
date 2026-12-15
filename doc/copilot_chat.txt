@@ -106,6 +106,18 @@ Copilot's AI assistant directly from within their editor.
 Default chat window mappings:
     <CR>             Submits current prompt (normal mode)
     <Leader>cs       Submits current prompt (normal mode)
+    <Leader>cy       Yanks the current code block (normal mode)
+
+                                                        *:CopilotChatPretty*
+:CopilotChatPretty   Toggle styled Markdown in this chat. Ordinary yanks
+                     always copy the original text, including hidden markup.
+
+                                                      *:CopilotChatYankCode*
+:CopilotChatYankCode [register]
+                     Yank the fenced block under the cursor without its
+                     fences. Both fence lines count as part of the block.
+                     Use :CopilotChatYankCode + for the system clipboard
+                     when Vim has +clipboard.
 
 Default in models-window mapping
     <CR>             Selects the model on current line for future chat use
@@ -251,6 +263,9 @@ Example configuration:
 
 ------------------------------------------------------------------------------
 7.2 VIM Configuration                          *copilot-chat-vim-configuration*
+
+g:copilot_chat_pretty                                *g:copilot_chat_pretty*
+Set to 0 to open chats with raw Markdown. The default is 1.
 
 g:copilot_chat_disable_mappings                *g:copilot_chat_disable_mappings*
 

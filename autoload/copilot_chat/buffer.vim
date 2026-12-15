@@ -2,13 +2,13 @@ vim9script
 scriptencoding utf-8
 
 import autoload 'copilot_chat/config.vim' as config
+import autoload 'copilot_chat/markdown.vim' as markdown
 
 var colors_gui: list<string> = ['#33FF33', '#4DFF33', '#66FF33', '#80FF33', '#99FF33', '#B3FF33', '#CCFF33', '#E6FF33', '#FFFF33']
 var colors_cterm: list<number> = [46, 118, 154, 190, 226, 227, 228, 229, 230]
 var color_index: number = 0
 var chat_count: number = 1
 var completion_active: number = 0
-var syntax_timer: number = -1
 var file_list_cache: list<string> = []
 var file_list_cache_time: number = 0
 var copilot_list_chat_buffer: number = get(g:, 'copilot_list_chat_buffer', 0)
@@ -52,7 +52,6 @@ export def Create(): void
 
   # Save buffer number for reference
   g:copilot_chat_active_buffer = bufnr('%')
-  b:added_syntaxes = []
   WelcomeMessage()
 enddef
 
@@ -258,8 +257,9 @@ export def Resize(): void
       var width: number = winwidth(0) - 2 - getwininfo(win_getid())[0].textoff
       # :substitute moves the cursor to the last changed line; put it back.
       var cursor = getcurpos()
-      execute ':%s/^ ━\+/ ' .. repeat('━', width) .. '/ge'
-      execute ':%s/^ ━\+/ ' .. repeat('━', width) .. '/ge'
+      execute ':%s/^ ━\+/ ' .. repeat('━', width) .. '/ge'
+      execute ':%s/^ ━\+/ ' .. repeat('━', width) .. '/ge'
+      markdown.Refresh()
       setpos('.', cursor)
     endfor
 
@@ -267,75 +267,6 @@ export def Resize(): void
   endfor
 
   execute 'normal! ' .. current_tab .. 'gt'
-enddef
-
-export def ApplyCodeBlockSyntax(): void
-  # Debounce syntax highlighting to avoid excessive recalculations
-  if syntax_timer != -1
-    timer_stop(syntax_timer)
-  endif
-  syntax_timer = timer_start(g:copilot_chat_syntax_debounce_ms, function('ApplyCodeBlockSyntaxImpl'))
-enddef
-
-def ApplyCodeBlockSyntaxImpl(opt: any): void
-  syntax_timer = -1
-
-  var lines: list<string> = getline(1, '$')
-  var in_code_block: bool = false
-  var current_lang: string = ''
-  var start_line: number = 0
-  var block_count: number = 0
-
-  for linenum in range(len(lines))
-    var line: string = lines[linenum]
-
-    if !in_code_block && line =~# '^```\s*\([a-zA-Z0-9_+-]\+\)$'
-      in_code_block = true
-      current_lang = matchstr(line, '^```\s*\zs[a-zA-Z0-9_+-]\+\ze$')
-      start_line = linenum + 1  # Start on next line
-
-    elseif in_code_block && line =~# '^```\s*$'
-      var end_line: number = linenum
-
-      if start_line < end_line
-        HighlightCodeBlock(start_line, end_line, current_lang, block_count)
-        block_count += 1
-      endif
-
-      in_code_block = false
-      current_lang = ''
-    endif
-  endfor
-  redraw
-enddef
-
-def HighlightCodeBlock(start_line: number, end_line: number, lang_arg: string, block_id: number): void
-  var lang: string = lang_arg
-  if lang ==# 'js'
-    lang = 'javascript'
-  elseif lang ==# 'ts'
-    lang = 'typescript'
-  elseif lang ==# 'py'
-    lang = 'python'
-  endif
-
-  var syntax_file: string = findfile('syntax/' .. lang .. '.vim', &runtimepath)
-  if !syntax_file->empty()
-    if index(b:added_syntaxes, '@' .. lang) == -1
-      if exists('b:current_syntax')
-        unlet b:current_syntax
-      endif
-      execute $'syntax include @{lang} syntax/{lang}.vim'
-
-      add(b:added_syntaxes, '@' .. lang)
-    endif
-    # Define syntax region for this specific code block
-    var cmd: string = $'syntax region CopilotCode_{lang}_{block_id}'
-    cmd ..= ' start=/\%' .. (start_line + 1) .. 'l/'
-    cmd ..= ' end=/\%' .. (end_line + 1) .. 'l/'
-    cmd ..= ' contains=@' .. lang
-    execute cmd
-  endif
 enddef
 
 export def CheckForMacro(): void
