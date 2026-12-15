@@ -1,0 +1,170 @@
+vim9script
+scriptencoding utf-8
+
+export def Setup(): void
+  b:copilot_chat_pretty = get(g:, 'copilot_chat_pretty', 1)
+  command! -buffer CopilotChatPretty Toggle()
+  command! -buffer -register CopilotChatYankCode Yank(<q-reg>)
+  augroup CopilotChatMarkdown
+    autocmd! * <buffer>
+    autocmd BufEnter,TextChanged,TextChangedI,Syntax <buffer> Schedule()
+    autocmd BufWinEnter <buffer> Display()
+  augroup END
+  Display()
+  Schedule()
+enddef
+
+def Display(): void
+  if has('conceal')
+    if b:copilot_chat_pretty
+      setlocal conceallevel=2 concealcursor=n
+    else
+      setlocal conceallevel=0
+    endif
+  endif
+enddef
+
+def Toggle(): void
+  b:copilot_chat_pretty = !b:copilot_chat_pretty
+  Display()
+  setlocal syntax=copilot_chat
+  Refresh()
+enddef
+
+def Schedule(): void
+  timer_stop(get(b:, 'copilot_markdown_timer', -1))
+  var buf = bufnr()
+  b:copilot_markdown_timer = timer_start(g:copilot_chat_syntax_debounce_ms, (_) => {
+    var win = bufwinid(buf)
+    if win != -1 && getbufvar(buf, '&filetype') ==# 'copilot_chat'
+      win_execute(win, 'call copilot_chat#markdown#Refresh()')
+    endif
+  })
+enddef
+
+# Fence positions are one-based and inclusive. Never cross a message boundary.
+def Blocks(): list<dict<any>>
+  var blocks: list<dict<any>> = []
+  var start = 0
+  var fence = ''
+  var lang = ''
+  var n = 0
+  for row in getline(1, '$')
+    n += 1
+    if row =~# '^[] ━\+$'
+      start = 0
+    elseif start == 0
+      fence = matchstr(row, '^\s*\zs\%(`\{3,}\|\~\{3,}\)')
+      if !empty(fence)
+        start = n
+        lang = matchstr(trim(row)[len(fence) :], '^\s*\zs[a-zA-Z0-9_+#-]\+\ze\%(\s\|$\)')
+      endif
+    elseif row =~# '^\s*' .. escape(fence, '~') .. '\+\s*$'
+      add(blocks, {first: start, last: n, lang: lang})
+      start = 0
+    endif
+  endfor
+  return blocks
+enddef
+
+def Yank(reg: string): void
+  for block in Blocks()
+    if block.first <= line('.') && line('.') <= block.last
+      if block.last == block.first + 1
+        echo 'Empty code block'
+        return
+      endif
+      execute $':{block.first + 1},{block.last - 1}yank {reg}'
+      return
+    endif
+  endfor
+  echo 'Place the cursor in a complete fenced code block'
+enddef
+
+const aliases = {
+  'c++': 'cpp', 'c#': 'cs', js: 'javascript', ts: 'typescript', py: 'python', bash: 'sh', rb: 'ruby',
+}
+
+def IncludeLanguage(name: string): string
+  var lang = get(aliases, tolower(name), tolower(name))
+  if lang !~# '^[a-z0-9_]\+$' || lang ==# 'copilot_chat'
+    return ''
+  endif
+  var cluster = '@CopilotLang_' .. lang
+  if index(b:copilot_languages, lang) == -1
+    if empty(globpath(&runtimepath, 'syntax/' .. lang .. '.vim'))
+      return ''
+    endif
+    unlet! b:current_syntax
+    try
+      execute $'syntax include {cluster} syntax/{lang}.vim'
+    catch
+      # Some filetype scripts cannot be embedded. Keep the plain code block.
+      return ''
+    finally
+      b:current_syntax = 'copilot_chat'
+    endtry
+    add(b:copilot_languages, lang)
+  endif
+  return ' contains=' .. cluster
+enddef
+
+def DrawPanel(block: dict<any>, width: number): void
+  # Vim counts concealed characters when wrapping inline virtual text.
+  # Leave room for both fences, even when the closing fence is longer.
+  var reserved = max([strdisplaywidth(getline(block.first)), strdisplaywidth(getline(block.last))])
+  var size = max([1, width - reserved - 1])
+  var label = empty(block.lang) ? '' : block.lang .. '  '
+  if strlen(label) > size
+    label = ''
+  endif
+  prop_add(block.first, 1, {type: 'CopilotCodeLabel', text: repeat(' ', size - strlen(label)) .. label})
+  prop_add(block.last, 1, {type: 'CopilotCodeShade', text: repeat(' ', size)})
+  for n in range(block.first + 1, block.last - 1)
+    var row = getline(n)
+    var inset = empty(row) || size < 5 ? 0 : 2
+    if inset > 0
+      prop_add(n, 1, {type: 'CopilotCodeShade', text: '  '})
+    endif
+    var used = inset + strdisplaywidth(row, inset)
+    if &wrap && used > width
+      used = (used - 1) % width + 1
+    endif
+    var pad = size - used
+    if pad > 0
+      prop_add(n, 0, {type: 'CopilotCodeShade', text: repeat(' ', pad)})
+    endif
+  endfor
+enddef
+
+export def Refresh(): void
+  if !exists('b:copilot_languages')
+    return
+  endif
+  if get(b:, 'copilot_has_blocks', false)
+    syntax clear CopilotCodeBlock
+  endif
+  b:copilot_has_blocks = false
+  var panel = b:copilot_chat_pretty && has('textprop') && has('conceal') && has('patch-9.0.1000')
+  var width = max([1, winwidth(0) - getwininfo(win_getid())[0].textoff])
+  if has('textprop')
+    if empty(prop_type_get('CopilotCodeShade', {bufnr: bufnr()}))
+      prop_type_add('CopilotCodeShade', {bufnr: bufnr(), highlight: 'CopilotCodeShade', combine: true})
+      prop_type_add('CopilotCodeLabel', {bufnr: bufnr(), highlight: 'CopilotCodeLabel'})
+    endif
+    prop_remove({types: ['CopilotCodeShade', 'CopilotCodeLabel'], all: true}, 1, line('$'))
+  endif
+  for block in Blocks()
+    var contains = IncludeLanguage(block.lang)
+    execute 'syntax region CopilotCodeBlock matchgroup=CopilotCodeLang keepend'
+      .. (panel ? ' concealends' : '')
+      .. ' start=/\%' .. block.first .. 'l^.*/ matchgroup=CopilotCodeFence end=/\%' .. block.last .. 'l^.*/' .. contains
+    b:copilot_has_blocks = true
+    if b:copilot_chat_pretty && has('textprop')
+      if panel
+        DrawPanel(block, width)
+      endif
+      prop_add(block.first, 1, {type: 'CopilotCodeShade', end_lnum: block.last, end_col: strlen(getline(block.last)) + 1})
+    endif
+  endfor
+enddef

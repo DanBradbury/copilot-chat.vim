@@ -8,3 +8,4 @@ endif
 
 nnoremap <buffer> <leader>cs :CopilotChatSubmit<CR>
 nnoremap <buffer> <CR> :CopilotChatSubmit<CR>
+nnoremap <silent> <buffer> <leader>cy <Cmd>CopilotChatYankCode<CR>

@@ -110,7 +110,7 @@ export def Load(name: string): number
       first_message = false
     else
       var width: number = winwidth(0) - 2
-      var separator: string = ' ' .. repeat('━', width)
+      var separator: string = (message.role ==# 'assistant' ? ' ' : ' ') .. repeat('━', width)
       appendbufline(g:copilot_chat_active_buffer, '$', separator)
     endif
 
