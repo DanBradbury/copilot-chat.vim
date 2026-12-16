@@ -318,7 +318,6 @@ export def CheckForMacro(): void
     for i in range(1, bufnr('$'))
       var filename: string = bufname(i)
       # Only add if it's not the current buffer, has a filename and is listed
-      echom buflisted(i) > 0
       if buflisted(i) > 0 && filename !=# '' && filename !~# 'CopilotChat'
         # Use the relative path format instead of just the base filename
         add(buf_list, $'#file: {filename}')
