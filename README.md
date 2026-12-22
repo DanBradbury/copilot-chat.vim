@@ -1,337 +1,232 @@
 <div align="center">
-
-# Copilot Chat for Vim
-
-[![Vint](https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/lint.yml/badge.svg)](https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/lint.yml) [![Test](https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/test.yml/badge.svg)](https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/test.yml)
-
-Copilot Chat functionality without having to leave Vim.
-
-Nvim folks will be able to use [CopilotChat.nvim](https://github.com/CopilotC-Nvim/CopilotChat.nvim) for a similar experience.
-
-![copilotChat](https://github.com/user-attachments/assets/0cd1119d-89c8-4633-972e-641718e6b24b)
+  <img src="doc/images/logo.svg" width="120" alt="Copilot Chat for Vim logo" />
+  <h1>copilot-chat.vim</h1>
 </div>
 
-## Table of Contents
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Setup](#setup)
-- [Commands](#commands)
-- [Key Mappings](#key-mappings)
-- [Features](#features)
-- [Custom Configuration](#custom-configuration)
-- [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
+<p align="center">
+  <a href="https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/DanBradbury/copilot-chat.vim/test.yml?branch=main&amp;event=push&amp;style=flat-square&amp;logo=vim&amp;logoColor=ffffff&amp;label=CI&amp;labelColor=1E40AF&amp;color=347D39" alt="CI status" /></a>
+  <a href="https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/lint.yml"><img src="https://img.shields.io/github/actions/workflow/status/DanBradbury/copilot-chat.vim/lint.yml?branch=main&amp;event=push&amp;style=flat-square&amp;logo=vim&amp;logoColor=ffffff&amp;label=vinter&amp;labelColor=FAAF3F&amp;color=347D39" alt="vinter lint status" /></a>
+  <a href="https://www.vim.org/"><img src="https://img.shields.io/badge/Vim-9.0.0233%2B-019733?style=flat-square&amp;logo=vim&amp;logoColor=ffffff" alt="Requires Vim 9.0.0233 or later" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/DanBradbury/copilot-chat.vim?style=flat-square" alt="MIT license" /></a>
+</p>
 
-## Requirements
+**copilot-chat.vim** opens GitHub Copilot Chat in a Vim split beside your code.
+Ask about a selection or a group of files, jump between code blocks in the
+reply, and paste a suggested fix into your buffer.
 
-- [Vim 9.0+](https://github.com/vim/vim)
-- [Nerd Fonts](https://www.nerdfonts.com) (Optional for pretty icons)
-- Active GitHub Copilot subscription
+![Vim showing a Python playlist class beside a sample Copilot reply that fixes a shared default list](doc/images/chat.png)
+
+[Installation](#installation) · [First chat](#first-chat) · [Adding context](#adding-context) · [Key mappings](#key-mappings) · [Commands](#commands) · [Configuration](#configuration) · [Troubleshooting](#troubleshooting)
 
 ## Installation
 
-Using [vim-plug](https://github.com/junegunn/vim-plug), [Vundle](https://github.com/VundleVim/Vundle.vim), [Pathogen](https://github.com/tpope/vim-pathogen), Vim 8+ packages, or any other plugin manager.
+- Vim **9.0.0233+** with `+job`, `+channel`, `+timers`, `+popupwin` and `+textprop`
+- `curl` on your `PATH`
+- A GitHub account with Copilot access
 
-<details>
-<summary><b>vim-plug (Recommended)</b></summary>
+For the shaded code panels and language labels shown above, use Vim
+**9.0.1000+** with `+conceal`. For Neovim, see [CopilotChat.nvim](https://github.com/CopilotC-Nvim/CopilotChat.nvim).
 
-Add to your `.vimrc`:
+### vim-plug
+
+Add this line between `call plug#begin()` and `call plug#end()` in your
+`.vimrc`, then run `:PlugInstall`.
+
 ```vim
-call plug#begin()
 Plug 'DanBradbury/copilot-chat.vim'
-call plug#end()
-
-filetype plugin indent on
 ```
-
-Then run `:PlugInstall` in Vim.
-</details>
 
 <details>
-<summary><b>Vundle</b></summary>
+<summary>Native Vim packages, Vundle and Pathogen</summary>
 
-Add to your `.vimrc`:
-```vim
-call vundle#begin()
-Plugin 'DanBradbury/copilot-chat.vim'
-call vundle#end()
+**Native packages** — Run this in your shell.
 
-filetype plugin indent on
-```
-
-Then run `:PluginInstall` in Vim.
-</details>
-
-<details>
-<summary><b>Pathogen</b></summary>
-
-Clone the repository:
-```bash
-git clone https://github.com/DanBradbury/copilot-chat.vim.git ~/.vim/bundle/copilot-chat.vim
-```
-
-Add to your `.vimrc`:
-```vim
-call pathogen#infect()
-syntax on
-filetype plugin indent on
-```
-</details>
-
-<details>
-<summary><b>Vim 8+ packages</b></summary>
-
-Clone the repository:
-```bash
+```sh
 git clone https://github.com/DanBradbury/copilot-chat.vim.git ~/.vim/pack/plugins/start/copilot-chat.vim
 ```
 
-Add to your `.vimrc`:
+**Vundle** — Add the following line inside your Vundle block and run `:PluginInstall`.
+
 ```vim
-filetype plugin indent on
+Plugin 'DanBradbury/copilot-chat.vim'
 ```
+
+**Pathogen** — With `call pathogen#infect()` in your `.vimrc`, clone the plugin
+into your bundle directory.
+
+```sh
+git clone https://github.com/DanBradbury/copilot-chat.vim.git ~/.vim/bundle/copilot-chat.vim
+```
+
 </details>
 
-## Setup
+Enable the chat mappings and syntax highlighting in your `.vimrc` if you
+haven't already.
 
-1. After installing the plugin, the first time you launch Vim you'll be presented with the device registration page in your default browser
-2. Follow the steps on the page and paste the Device Code when prompted
-3. Once completed, press `<Enter>` back in Vim to complete the registration process
-4. Start chatting with Copilot (`:CopilotChatOpen`, `:CopilotChat simple question`, etc.)
-5. 🎉 You're ready to go!
+```vim
+filetype plugin indent on
+syntax on
+```
+
+## First chat
+
+1. Restart Vim. On first launch, the plugin opens GitHub's device sign-in page.
+   Enter the code shown in Vim and authorize access.
+2. Return to Vim and press **Enter** to finish signing in.
+3. Run `:CopilotChatOpen`. Press `i` and type a question below the **You** divider.
+4. Press **Esc**, then **Enter** in Normal mode to send. Write follow-ups under
+   the next **You** divider.
+
+For a quick question, send it directly from the command line.
+
+```vim
+:CopilotChat Why does a Python function remember a default list between calls?
+```
+
+## Adding context
+
+### Add a selection
+
+Add this mapping to your `.vimrc`. The plugin leaves the choice of global keys to you.
+
+```vim
+xmap <leader>ca <Plug>CopilotChatAddSelection
+```
+
+Select code in Visual mode and press `<leader>ca`. Vim adds the selection to
+the active chat as a fenced code block, using the source buffer's filetype.
+You can edit your question and the code before pressing **Enter** to send.
+
+![Selecting the Python constructor in Visual mode and adding it to an unsent chat prompt](doc/images/selection.gif)
+
+### Attach files
+
+In the chat buffer, start a new line with `#file:` and type part of a path.
+Use **Ctrl-N** or **Ctrl-P** to highlight a match and **Ctrl-Y** to accept it.
+Put each file on its own line.
+
+```text
+Which test should cover the shared list bug?
+#file:src/playlist.py
+#file:tests/test_playlist.py
+```
+
+Two shortcuts expand into editable `#file:` lines as you type in Insert mode.
+
+| Shortcut | Files included |
+| --- | --- |
+| `/tab all` | Named buffers displayed in windows across all tab pages |
+| `/buf all` | All listed, named buffers, including hidden ones |
+
+Both skip chat buffers. Review the paths before sending. The plugin reads
+each referenced file **from disk** and sends its contents to Copilot. Save
+your changes first or use a Visual selection to share unsaved edits.
+
+![Completing src/playlist.py with #file: and expanding /buf all to add two test files](doc/images/files.gif)
+
+## Key mappings
+
+These Normal mode mappings apply only in a chat buffer. Vim's default
+`<leader>` is `\`.
+
+| Keys | Action |
+| --- | --- |
+| `<CR>` or `<leader>cs` | Submit the prompt |
+| `]]` / `[[` | Jump to the next / previous heading in a reply |
+| `]c` / `[c` | Jump to the next / previous nonempty code block |
+| `<leader>cy` | Yank the code block under the cursor without its fences |
+
+To copy a fix, press `[c` from the end of the reply, then `<leader>cy`.
+Switch back to your source window with `<C-w>p` and paste with `p`.
+Ordinary Vim yanks preserve the original Markdown, including hidden markup.
+
+You can also add shortcuts for opening and switching chats to your `.vimrc`.
+
+```vim
+nnoremap <leader>cc <Cmd>CopilotChatOpen<CR>
+nnoremap <leader>ct <Cmd>CopilotChatToggle<CR>
+nnoremap <leader>cf <Cmd>CopilotChatFocus<CR>
+```
 
 ## Commands
 
-| Command | Description |
-| ------- | ----------- |
-| `:CopilotChat <input>` | Launch a new Copilot chat with your input as the initial prompt |
-| `:CopilotChatOpen` | Open a new Copilot chat window (default: vsplit right) |
-| `:CopilotChatFocus` | Focus the currently active chat window |
-| `:CopilotChatReset` | Reset the current chat window |
-| `:CopilotChatClose` | Close the current chat window |
-| `:CopilotChatConfig` | Open `config.json` for default settings |
-| `:CopilotChatModels` | View available models / select active model |
-| `:CopilotChatSave [name]` | Save chat history (uses timestamp if no name provided) |
-| `:CopilotChatLoad [name]` | Load chat history (shows list if no name provided) |
-| `:CopilotChatList` | List all saved chat histories |
-| `:CopilotChatSetActive [bufnr]` | Set the active chat window (defaults to current buffer) |
-| `:CopilotChatUsage` | Show Copilot usage stats |
+| Command | Action |
+| --- | --- |
+| `:CopilotChatOpen` | Open a new chat in a right split by default |
+| `:CopilotChat {question}` | Open a chat and send the question immediately |
+| `:CopilotChatSubmit` | Send the prompt from the chat buffer |
+| `:CopilotChatFocus` | Focus the active chat, reopening its split if needed |
+| `:CopilotChatToggle` | Close the focused chat split, focus the active chat, or create one if none exists |
+| `:CopilotChatSetActive [bufnr]` | Make the current or specified chat buffer active |
+| `:CopilotChatReset` | Clear the active conversation |
+| `:CopilotChatPretty` | Toggle styled and raw Markdown in the current chat |
+| `:CopilotChatYankCode [register]` | Copy a code block in the current chat. Use `+` for the system clipboard on Vim with `+clipboard` |
+| `:CopilotChatModels` | Choose a model with `j` / `k` or the arrow keys. Press **Enter** or **Space** to save |
+| `:CopilotChatUsage` | Show your Copilot plan, premium request usage and reset date |
+| `:CopilotChatConfig` | Open `config.json` in a split |
+| `:CopilotChatSave [name]` | Save the active chat as JSON, using a timestamp if you omit the name |
+| `:CopilotChatList` | List saved chats |
+| `:CopilotChatLoad [name]` | Load a saved chat or list names if you omit the name |
 
-## Key Mappings
+For example, run `:CopilotChatSave playlist-bug` before quitting Vim. Next
+time, run `:CopilotChatLoad playlist-bug` to continue. Use **Tab** to complete
+a saved name.
 
-### Plugin Keys
-| Key | Description |
-| --- | ----------- |
-| `<Plug>CopilotChatAddSelection` | Copy selected text into active chat buffer |
+## Configuration
 
-### Default Mappings (in Chat Window)
-| Mode | Key | Action |
-| ---- | --- | ------ |
-| Normal | `<CR>` | Submit current prompt |
-| Normal | `<leader>cy` | Yank the current code block without its fences |
-| Normal | `]]` / `[[` | Jump to the next / previous reply heading |
-| Normal | `]c` / `[c` | Jump to the next / previous code block |
-| Normal (Models popup) | `<CR>` or `<Space>` | Select the highlighted model |
+Set global options in your `.vimrc`. For example, to keep one conversation
+open below your code, use the following settings.
 
-### Reading and copying replies
-
-Replies display styled Markdown by default. Headings, emphasis, links, lists,
-quotes and inline code use Vim syntax highlighting and concealment. Fenced
-blocks show a right-aligned language label, inset code and a shaded background.
-The padding and label are virtual text, so they stay out of the clipboard.
-This works without installing PrettyView.
-
-Main headings and section numbers use amber, while subheadings use blue.
-The accents blend with your colorscheme in GUI and true-color Vim. Dividers
-and code backgrounds follow the editor background. Changing colorschemes
-updates open chats automatically. Terminals with fewer colors use a fallback
-palette.
-
-- Use normal Vim yanks to copy the original Markdown, including hidden markup.
-- Put the cursor inside a fenced block or on either fence and press `<leader>cy`
-  or run `:CopilotChatYankCode`. Paste with `p`. To copy to the system clipboard
-  on a Vim with clipboard support, run `:CopilotChatYankCode +`.
-- Run `:CopilotChatPretty` to toggle formatting in the current chat.
-
-### Example User Mappings
-
-The plugin intentionally avoids setting global key mappings to prevent conflicts. Here are some suggested mappings for your `.vimrc`:
-
-```vim
-" Open a new Copilot Chat window
-nnoremap <leader>cc :CopilotChatOpen<CR>
-
-" Focus existing chat window
-nnoremap <leader>cf :CopilotChatFocus<CR>
-
-" Add visual selection to chat
-vmap <leader>ca <Plug>CopilotChatAddSelection
-
-" Reset chat conversation
-nnoremap <leader>cr :CopilotChatReset<CR>
-```
-
-## Features
-
-### Autocomplete Macros
-
-#### `/tab all` Macro
-![macros](https://github.com/user-attachments/assets/07c737e9-79f1-45e1-aa49-2729484b0e95)
-
-Type `/tab all` in the chat window to automatically expand into a list of all open tabs (excluding the current buffer) with their filenames prefixed by `#file:`. If no other tabs are found, `No other tabs found` will be inserted.
-
-#### `#file:` Macro
-![filemacro](https://github.com/user-attachments/assets/f790f1a0-5cdf-4660-b602-349de5c229bc)
-
-Type `#file:` in the chat window for intelligent file path autocomplete:
-- Suggests files from the current Git repository (if in a Git project)
-- Falls back to all files in the current working directory
-- Excludes directories, only shows files
-- Filters based on text typed after `#file:`
-
-**Example**: Typing `#file:src/` shows files in the `src/` directory.
-
-### Model Selection
-
-Use `:CopilotChatModels` to open a popup menu of available models. Press `<Enter>` or `<Space>` to select. New chats will use the selected model.
-
-### Add Selection to Chat
-
-Visually select code and use `<Plug>CopilotChatAddSelection` (or your custom mapping) to add it to the active chat window inside a filetype-specific code block.
-
-![Add Selection Demo](https://private-user-images.githubusercontent.com/2555073/423367966-e1aac0e2-0e95-4fdb-81d1-b92bb4b7cbf7.gif?jwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3NDIxOTg4MTIsIm5iZiI6MTc0MjE5ODUxMiwicGF0aCI6Ii8yNTU1MDczLzQyMzM2Nzk2Ni1lMWFhYzBlMi0wZTk1LTRmZGItODFkMS1iOTJiYjRiN2NiZjcuZ2lmP1gtQW16LUFsZ29yaXRobT1BV1M0LUhNQUMtU0hBMjU2JlgtQW16LUNyZWRlbnRpYWw9QUtJQVZDT0RZTFNBNTNQUUs0WkElMkYyMDI1MDMxNyUyRnVzLWVhc3QtMSUyRnMzJTJGYXdzNF9yZXF1ZXN0JlgtQW16LURhdGU9MjAyNTAzMTdUMDgwMTUyWiZYLUFtei1FeHBpcmVzPTMwMCZYLUFtei1TaWduYXR1cmU9MjUyMTlmNDAxMjYyNzc5MjcwNmVlNTUwMDY2N2Q0NGVlMzY5OGUyM2U1MjgxMmQzOGI5ZTEwZDg2OGMzNzJkYiZYLUFtei1TaWduZWRIZWFkZXJzPWhvc3QifQ.hckZ7Swx9wszWWgdduqTRnwtrqvUPMVhqSyoSdwTny4)
-
-### Chat History
-
-Save and restore your chat conversations:
-
-**Saving**:
-```vim
-:CopilotChatSave my-refactoring-session
-:CopilotChatSave  " Uses timestamp if no name provided
-```
-
-**Loading**:
-```vim
-:CopilotChatLoad my-refactoring-session
-:CopilotChatLoad  " Shows list of available histories
-:CopilotChatList  " View all saved chat histories
-```
-
-History files are stored as JSON files in `history/` inside `g:copilot_chat_data_dir` (default `~/.vim/copilot-chat/history/`).
-
-### Prompt Templates
-
-Save and reuse frequently used prompts. In the chat window, start a line with `> PROMPT_NAME` to expand the template.
-
-#### Managing Prompts
-
-1. Open config: `:CopilotChatConfig`
-2. Add prompts to `config.json`:
-
-```json
-{
-  "model": "gpt-4",
-  "prompts": {
-    "explain": "Explain how this code works in detail:",
-    "refactor": "Suggest improvements and refactoring for this code:",
-    "docs": "Generate documentation for this code:",
-    "test": "Write unit tests for this code:",
-    "review": "Review this code for bugs and best practices:"
-  }
-}
-```
-
-#### Example Usage
-
-```
-> explain
-
-function validateUser() {
-  // code to validate
-}
-```
-
-The `> explain` will be replaced with the full template text before sending to Copilot.
-
-## Custom Configuration
-
-Customize behavior by setting global variables in your `.vimrc`:
-
-### Configuration Options
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `g:copilot_chat_window_position` | `'right'` | Split direction: `'right'`, `'left'`, `'top'`, `'bottom'` |
-| `g:copilot_chat_pretty` | `1` | Set to `0` to start chats with raw Markdown |
-| `g:copilot_chat_disable_mappings` | `0` | Set to `1` to disable default chat window mappings |
-| `g:copilot_chat_create_on_add_selection` | `1` | Create new chat when adding selection if none exists |
-| `g:copilot_chat_jump_to_chat_on_add_selection` | `1` | Jump to chat window after adding selection |
-| `g:copilot_reuse_active_chat` | `1` | Reuse active chat window instead of creating new ones |
-| `g:copilot_chat_data_dir` | `~/.vim/copilot-chat/` | Directory for plugin data storage |
-| `g:copilot_chat_open_on_toggle` | `1` | Set to `0` to prevent opening on toggle |
-| `g:copilot_list_chat_buffer` | `0` | Set to `1` to list copilot-chat buffers |
-| `g:copilot_chat_message_history_limit` | `20` | Maximum messages sent to API (lower = faster) |
-| `g:copilot_chat_syntax_debounce_ms` | `300` | Debounce delay for syntax highlighting (ms) |
-| `g:copilot_chat_file_cache_timeout` | `5` | Cache timeout for file completion (seconds) |
-
-### Example Configurations
-
-**Open chats in horizontal split at bottom**:
 ```vim
 let g:copilot_chat_window_position = 'bottom'
+let g:copilot_reuse_active_chat = 1
 ```
 
-**Performance tuning for long chat sessions**:
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `g:copilot_chat_window_position` | `'right'` | Open on the `'right'`, `'left'`, `'top'` or `'bottom'`. Overrides `window_position` in `config.json` |
+| `g:copilot_reuse_active_chat` | `0` | Set to `1` to reuse the active chat when opening a chat |
+| `g:copilot_chat_open_on_toggle` | `1` | Let toggle create a chat when none exists |
+| `g:copilot_list_chat_buffer` | `0` | Set to `1` to show chat buffers in `:ls` |
+| `g:copilot_chat_pretty` | `1` | Start with styled Markdown that follows your colorscheme |
+| `g:copilot_chat_disable_mappings` | `0` | Set to `1` to disable the default chat mappings |
+| `g:copilot_chat_create_on_add_selection` | `1` | Create a chat when you add a selection and no chat is active |
+| `g:copilot_chat_jump_to_chat_on_add_selection` | `1` | Focus the chat after adding a selection |
+| `g:copilot_chat_message_history_limit` | `20` | Number of recent messages sent on submission. Set to `0` for all messages |
+| `g:copilot_chat_syntax_debounce_ms` | `300` | Delay in milliseconds before refreshing Markdown after edits |
+| `g:copilot_chat_file_cache_timeout` | `5` | Seconds to cache file completion results |
+| `g:copilot_chat_data_dir` | Usually `~/.vim/copilot-chat/` | Store tokens, `config.json` and `history/` here. Defaults to `copilot-chat/` under the first entry in `runtimepath` |
+
+### Prompt templates
+
+The plugin initializes `g:copilot_chat_prompts` when it loads. Define templates
+after startup with a `VimEnter` autocommand in your `.vimrc`.
+
 ```vim
-" Limit context for faster responses
-let g:copilot_chat_message_history_limit = 10
-
-" Reduce CPU usage on slower machines
-let g:copilot_chat_syntax_debounce_ms = 500
-
-" Reduce system calls for large projects
-let g:copilot_chat_file_cache_timeout = 10
+augroup MyCopilotPrompts
+  autocmd!
+  autocmd VimEnter * let g:copilot_chat_prompts.review = 'Find a bug and suggest a regression test.'
+augroup END
 ```
 
-**Customize selection behavior**:
-```vim
-" Don't create new chat when adding selection
-let g:copilot_chat_create_on_add_selection = 0
-
-" Stay in current window after adding selection
-let g:copilot_chat_jump_to_chat_on_add_selection = 0
-```
+Type `> review` on its own line in a chat and add code or files below it.
+The plugin expands the template when you submit the prompt.
 
 ## Troubleshooting
 
-### "Resource not accessible by integration"
-
-This error means the logged-in GitHub account does not have an active Copilot subscription. Please:
-1. Verify your GitHub Copilot subscription at https://github.com/settings/copilot
-2. Ensure your subscription is active and not expired
-3. Try logging out and back in to refresh your credentials
-
-### Chat window not responding
-
-- Check if you're authenticated: Restart Vim and check for authentication prompts
-- Verify network connectivity
-- Try resetting the chat with `:CopilotChatReset`
-
-### File autocomplete not working
-
-- Ensure you're in a valid directory
-- For Git projects, verify the repository is initialized
-- Try adjusting `g:copilot_chat_file_cache_timeout` for better performance
+- **GitHub didn't open.** Visit the URL shown in Vim, enter the displayed
+  code and press **Enter** back in Vim after authorization.
+- **“Resource not accessible by integration.”** Check [Copilot access](https://github.com/settings/copilot)
+  for the GitHub account you used to sign in.
+- **Enter doesn't send.** Press **Esc** first. Try `:CopilotChatSubmit` and
+  check that `:filetype` shows `plugin:ON` and that mappings are enabled.
+- **A file is missing from completion.** Check `:pwd`. In a Git repository,
+  completion includes tracked files and untracked files that Git doesn't
+  ignore. Elsewhere it searches below the working directory. New files
+  may take a few seconds to appear.
 
 ## Contributing
 
-Please see the [contribution guide](./CONTRIBUTING.md) for more information.
-
----
-
-<div align="center">
-
-**[Report Bug](https://github.com/DanBradbury/copilot-chat.vim/issues)** · **[Request Feature](https://github.com/DanBradbury/copilot-chat.vim/issues)**
-
-</div>
+See the [contribution guide](CONTRIBUTING.md) for local tests and linting,
+or [open an issue](https://github.com/DanBradbury/copilot-chat.vim/issues) to
+report a bug or request a feature.
