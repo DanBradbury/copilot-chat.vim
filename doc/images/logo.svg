@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Copilot Chat for Vim</title>
+  <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop stop-color="#67e8bd"/>
+    <stop offset="1" stop-color="#75baff"/>
+  </linearGradient>
+  <path fill="#101926" stroke="url(#accent)" stroke-width="6" stroke-linejoin="round"
+        d="M32 12h64a24 24 0 0 1 24 24v38a24 24 0 0 1-24 24H55l-28 18V97A24 24 0 0 1 8 74V36a24 24 0 0 1 24-24Z"/>
+  <path fill="url(#accent)" d="M27 32h25l-2 8h-5l5 26 18-26h-6l2-8h24l-2 8h-5L53 79H40l-8-39h-7Z"/>
+  <path fill="#ffc778" d="M71 70h30v9H71z"/>
+</svg>
