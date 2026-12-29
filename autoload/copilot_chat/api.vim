@@ -15,17 +15,18 @@ def UserStatsClose(winid: number, key: string): number
 enddef
 
 export def GetUsage(): void
+  auth.VerifySignin()
   var device_token_file: string = $'{g:copilot_chat_data_dir}/.device_token'
-  var bearer_token = join(readfile(device_token_file), "\n")
-  var token_headers = [
+  var bearer_token: string = join(readfile(device_token_file), "\n")
+  var token_headers: list<string> = [
     'Accept: application/json',
     'Accept-Encoding: gzip,deflate,br',
     'Content-Type: application/json',
     $'Authorization: token {bearer_token}'
   ]
 
-  var command = HttpCommand('GET', 'https://api.github.com/copilot_internal/user', token_headers, {})
-  var output = []
+  var command: any = HttpCommand('GET', 'https://api.github.com/copilot_internal/user', token_headers, {})
+  var output: list<string> = []
   job_start(command, {
     'out_cb': (channel, msg) => output->add(msg),
     'exit_cb': (job, status) => HandleUserUsageExit(output, status)
@@ -34,19 +35,19 @@ enddef
 
 def HandleUserUsageExit(output: list<string>, status: number): void
   if status == 0
-    var raw_response = join(output, '')
-    var response = json_decode(raw_response)
-    var display_items = []
+    var raw_response: string = join(output, '')
+    var response: any = json_decode(raw_response)
+    var display_items: list<string> = []
     display_items->add('Copilot Plan: ' .. response['copilot_plan'])
     display_items->add('Chat messages: ' .. response['quota_snapshots']['chat']['unlimited'])
 
-    var premium_interactions = response['quota_snapshots']['premium_interactions']
-    var total_count = premium_interactions['entitlement']
-    var used_count = total_count - premium_interactions['remaining']
+    var premium_interactions: dict<any> = response['quota_snapshots']['premium_interactions']
+    var total_count: any = premium_interactions['entitlement']
+    var used_count: any = total_count - premium_interactions['remaining']
     display_items->add('Premium Requests Used: ' .. used_count .. ' / ' .. total_count)
     display_items->add('Quota resets at: ' .. response['quota_reset_date'])
 
-    var options = {
+    var options: dict<any> = {
       'border': [1, 1, 1, 1],
       'borderchars': ['─', '│', '─', '│', '┌', '┐', '┘', '└'],
       'borderhighlight': ['DiffAdd'],
@@ -132,12 +133,12 @@ enddef
 
 def HandleJobClose(channel: any, msg: any): void
   deletebufline(g:copilot_chat_active_buffer, '$')
-  var result = ''
+  var result: string = ''
   for line in curl_output
     if line =~? '^data: {'
-      var json_completion = json_decode(strcharpart(line, 6))
+      var json_completion: any = json_decode(strcharpart(line, 6))
       try
-        var content = json_completion.choices[0].delta.content
+        var content: any = json_completion.choices[0].delta.content
         if type(content) != type(v:null)
           result ..= content
         endif
@@ -149,9 +150,9 @@ def HandleJobClose(channel: any, msg: any): void
     endif
   endfor
 
-  var response = split(result, "\n")
-  var width = winwidth(0) - 2 - getwininfo(win_getid())[0].textoff
-  var response_start = line('$') + 1
+  var response: list<string> = split(result, "\n")
+  var width: number = winwidth(0) - 2 - getwininfo(win_getid())[0].textoff
+  var response_start: number = line('$') + 1
 
   _buffer.AppendMessage(_buffer.Separator('assistant'))
   _buffer.AppendMessage(response)
@@ -160,8 +161,8 @@ def HandleJobClose(channel: any, msg: any): void
     return
   endif
 
-  var wrap_width = width + 2
-  var softwrap_lines = 0
+  var wrap_width: number = width + 2
+  var softwrap_lines: number = 0
   for line in response
     if strwidth(line) > wrap_width
       softwrap_lines += float2nr(ceil(strwidth(line) / wrap_width))
@@ -170,8 +171,8 @@ def HandleJobClose(channel: any, msg: any): void
     endif
   endfor
 
-  var total_response_length = softwrap_lines + 2
-  var height = winheight(0)
+  var total_response_length: number = softwrap_lines + 2
+  var height: number = winheight(0)
   if total_response_length >= height
     execute 'normal! ' .. response_start .. 'Gzt'
   else
@@ -183,7 +184,7 @@ enddef
 
 def HandleJobError(channel: any, msg: list<any>): void
   if type(msg) == v:t_list
-    var filtered_errors = filter(copy(msg), '!empty(v:val)')
+    var filtered_errors: list<any> = filter(copy(msg), '!empty(v:val)')
     if len(filtered_errors) > 0
       echom filtered_errors
     endif
@@ -197,15 +198,15 @@ export def FetchModels(): void
     return
   endif
 
-  var chat_headers = [
+  var chat_headers: list<string> = [
     $'Authorization: Bearer {g:copilot_chat_token}',
     'Editor-Version: vscode/1.107.0',
     'Editor-Plugin-Version: copilot-chat/0.36.2025121601',
     'x-github-api-version: 2025-10-01'
   ]
 
-  var command = HttpCommand('GET', 'https://api.githubcopilot.com/models', chat_headers, {})
-  var output = []
+  var command: any = HttpCommand('GET', 'https://api.githubcopilot.com/models', chat_headers, {})
+  var output: list<string> = []
   job_start(command, {
     'out_cb': (channel, msg) => output->add(msg),
     'exit_cb': (job, status) => HandleFetchModelsExit(output, status)
@@ -215,10 +216,10 @@ enddef
 def HandleFetchModelsExit(output: list<string>, status: number): void
   if status == 0
     try
-      var response = join(output, '')
-      var model_list = []
-      var model_multipliers = {}
-      var json_response = json_decode(response)
+      var response: string = join(output, '')
+      var model_list: list<any> = []
+      var model_multipliers: dict<any> = {}
+      var json_response: any = json_decode(response)
       for item in json_response.data
         if has_key(item, 'id')
           model_list->add(item.id)
@@ -237,13 +238,13 @@ enddef
 
 export def HttpCommand(method: string, url: string, headers: list<any>, body: any): any
   if has('win32')
-    var command = ''
+    var command: string = ''
     command ..= 'powershell -Command "'
     command ..= '$headers = @{'
     for header in headers
-      var parts = split(header, ': ')
-      var key = parts[0]
-      var value = parts[1]
+      var parts: list<string> = split(header, ': ')
+      var key: string = parts[0]
+      var value: string = parts[1]
       command ..= "'" .. key .. "'='" .. value .. "';"
     endfor
     command ..= '};'
@@ -258,14 +259,14 @@ export def HttpCommand(method: string, url: string, headers: list<any>, body: an
     command ..= '"'
     return command
   else
-    var command = ['curl', '-s', '-X', method, '--compressed']
+    var command: list<string> = ['curl', '-s', '-X', method, '--compressed']
     for header in headers
       command->add('-H')
       command->add(header)
     endfor
 
     if method !=# 'GET'
-      var token_data = json_encode(body)
+      var token_data: string = json_encode(body)
       command->add('-d')
       command->add(token_data)
     endif

@@ -34,7 +34,7 @@ enddef
 
 def Schedule(): void
   timer_stop(get(b:, 'copilot_markdown_timer', -1))
-  var buf = bufnr()
+  var buf: number = bufnr()
   b:copilot_markdown_timer = timer_start(g:copilot_chat_syntax_debounce_ms, (_) => {
     var win = bufwinid(buf)
     if win != -1 && getbufvar(buf, '&filetype') ==# 'copilot_chat'
@@ -48,14 +48,14 @@ enddef
 def Scan(): dict<any>
   var headings: list<number> = []
   var rules: list<number> = []
-  var reply = false
+  var reply: bool = false
   var blocks: list<dict<any>> = []
-  var start = 0
-  var fence = ''
-  var lang = ''
-  var nested = false
-  var rows = getline(1, '$')
-  var n = 0
+  var start: number = 0
+  var fence: string = ''
+  var lang: string = ''
+  var nested: bool = false
+  var rows: list<string> = getline(1, '$')
+  var n: number = 0
   for row in rows
     n += 1
     if row =~# '^\%(You\|Copilot\) ─\+$'
@@ -109,7 +109,7 @@ const aliases = {
 }
 
 def IncludeLanguage(name: string): string
-  var lang = get(aliases, tolower(name), tolower(name))
+  var lang: string = get(aliases, tolower(name), tolower(name))
   # Markdown examples must display their delimiters literally. Including
   # Vim's Markdown syntax would conceal them and shorten the rendered row.
   if lang ==# 'markdown' || lang ==# 'md'
@@ -118,7 +118,7 @@ def IncludeLanguage(name: string): string
   if lang !~# '^[a-z0-9_]\+$' || lang ==# 'copilot_chat'
     return ''
   endif
-  var cluster = '@CopilotLang_' .. lang
+  var cluster: string = '@CopilotLang_' .. lang
   if index(b:copilot_languages, lang) == -1
     if empty(globpath(&runtimepath, 'syntax/' .. lang .. '.vim'))
       return ''
@@ -138,23 +138,23 @@ def IncludeLanguage(name: string): string
 enddef
 
 def DrawPanel(block: dict<any>, width: number, size: number): void
-  var label = empty(block.lang) ? '' : block.lang .. '  '
+  var label: string = empty(block.lang) ? '' : block.lang .. '  '
   if strlen(label) > size
     label = ''
   endif
   prop_add(block.first, 1, {type: 'CopilotCodeLabel', text: repeat(' ', size - strlen(label)) .. label})
   prop_add(block.last, 1, {type: 'CopilotCodeShade', text: repeat(' ', size)})
   for n in range(block.first + 1, block.last - 1)
-    var row = getline(n)
-    var inset = empty(row) || size < 5 ? 0 : 2
+    var row: string = getline(n)
+    var inset: number = empty(row) || size < 5 ? 0 : 2
     if inset > 0
       prop_add(n, 1, {type: 'CopilotCodeShade', text: '  '})
     endif
-    var used = inset + strdisplaywidth(row, inset)
+    var used: number = inset + strdisplaywidth(row, inset)
     if &wrap && used > width
       used = (used - 1) % width + 1
     endif
-    var pad = size - used
+    var pad: number = size - used
     if pad > 0
       prop_add(n, 0, {type: 'CopilotCodeShade', text: repeat(' ', pad)})
     endif
@@ -170,8 +170,8 @@ export def Refresh(): void
     syntax clear CopilotCodeBlock
   endif
   b:copilot_has_blocks = false
-  var panel = b:copilot_chat_pretty && has('textprop') && has('conceal') && has('patch-9.0.1000')
-  var width = max([1, winwidth(0) - getwininfo(win_getid())[0].textoff])
+  var panel: bool = b:copilot_chat_pretty && has('textprop') && has('conceal') && has('patch-9.0.1000')
+  var width: number = max([1, winwidth(0) - getwininfo(win_getid())[0].textoff])
   if has('textprop')
     if empty(prop_type_get('CopilotCodeShade', {bufnr: bufnr()}))
       prop_type_add('CopilotCodeShade', {bufnr: bufnr(), highlight: 'CopilotCodeShade', combine: true})
@@ -180,10 +180,10 @@ export def Refresh(): void
     endif
     prop_remove({types: ['CopilotCodeShade', 'CopilotCodeLabel', 'CopilotRule'], all: true}, 1, line('$'))
   endif
-  var markup = Scan()
+  var markup: dict<any> = Scan()
   # Vim counts hidden fences when wrapping virtual text. Reserve the same
   # margin for each language, without letting long info strings shrink all panels.
-  var reserved = 0
+  var reserved: number = 0
   if panel
     for block in markup.blocks
       block.margin = max([strdisplaywidth(getline(block.first)), strdisplaywidth(getline(block.last))])
@@ -193,14 +193,14 @@ export def Refresh(): void
     endfor
   endif
   for block in markup.blocks
-    var contains = IncludeLanguage(block.lang)
+    var contains: string = IncludeLanguage(block.lang)
     execute 'syntax region CopilotCodeBlock matchgroup=CopilotCodeLang keepend'
       .. (panel ? ' concealends' : '')
       .. ' start=/\%' .. block.first .. 'l^.*/ matchgroup=CopilotCodeFence end=/\%' .. block.last .. 'l^.*/' .. contains
     b:copilot_has_blocks = true
     if b:copilot_chat_pretty && has('textprop')
       if panel
-        var size = max([1, width - max([reserved, block.margin]) - 1])
+        var size: number = max([1, width - max([reserved, block.margin]) - 1])
         DrawPanel(block, width, size)
       endif
       prop_add(block.first, 1, {type: 'CopilotCodeShade', end_lnum: block.last, end_col: strlen(getline(block.last)) + 1})
@@ -208,14 +208,14 @@ export def Refresh(): void
   endfor
   if panel
     for n in markup.rules
-      var cells = width - strdisplaywidth(getline(n)) - 1
+      var cells: number = width - strdisplaywidth(getline(n)) - 1
       prop_add(n, 1, {type: 'CopilotRule', text: repeat('─', max([1, cells / strdisplaywidth('─')]))})
     endfor
   endif
 enddef
 
 export def Jump(code: bool, forward: bool): void
-  var markup = Scan()
+  var markup: dict<any> = Scan()
   var targets: list<number> = code ? [] : markup.headings
   if code
     for block in markup.blocks

@@ -55,20 +55,26 @@ enddef
 After each test the runner closes popups and wipes all buffers.
 
 ## Linting
-Linting is done with `vinter`. This is a linter for Vim scripts that checks for common mistakes and style issues.
-To install `vinter`, you must have Ruby installed. Install the same version CI
-uses (see `.github/workflows/lint.yml`):
+Linting is done with the Rust [vinter](https://github.com/DanBradbury/vinter) CLI.
+This is a linter for Vim scripts that checks for common mistakes and style issues.
+Do not install the Ruby gem named `vinter`. CI pins a reviewed commit
+(see `.github/workflows/lint.yml`). From a vinter checkout of that commit:
 
 ```
-gem install vinter -v 0.8.0
+cargo install --locked --path rust --bin vinter
+```
+
+Or install the same revision directly:
+
+```
+cargo install --locked --git https://github.com/DanBradbury/vinter --rev 5d5d4b1497a771a0e9dc12bacb76665cff6d6626 --bin vinter
 ```
 
 To check your code (tests are not linted):
 ```
-vinter . --exclude=test/
+vinter . --exclude=test,tests
 ```
 CI runs this on every pull request, so fix any errors before committing.
-Project-wide rule settings live in `.vinter`.
 
 ## Making a Pull Request
 - If your PR refers to or fixes an issue, be sure to add `fixes #XXX` to the PR description. Replacing `XXX` with the respective issue number.

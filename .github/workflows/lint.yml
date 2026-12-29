@@ -4,23 +4,25 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
-  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   vinter:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4'
-
-      # Pinned so a new vinter release with new rules can't fail CI by
-      # surprise; bump it on purpose (and fix what it reports).
-      - name: Install vinter
-        run: gem install vinter -v 0.8.0 --no-document
-
-      - name: Lint
-        run: vinter . --exclude=test/
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@v4
+        with:
+          repository: DanBradbury/vinter
+          # Pin a reviewed commit of the Rust CLI. Bump it on purpose after reading the new findings.
+          # Do not use the Ruby gem named vinter.
+          ref: 5d5d4b1497a771a0e9dc12bacb76665cff6d6626
+          path: .ci-vinter
+          persist-credentials: false
+      - run: cargo install --locked --path .ci-vinter/rust --bin vinter
+      - run: vinter . --exclude=.ci-vinter,test,tests

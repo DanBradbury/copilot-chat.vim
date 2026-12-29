@@ -1,4 +1,4 @@
-*copilot-chat.txt*  Copilot Chat inside of vim
+*copilot_chat.txt*  Copilot Chat inside of vim
 
 Author:  Dan Bradbury <https://danbradbury.net/>
 License: Same terms as Vim itself (see |license|)
@@ -32,7 +32,7 @@ Copilot's AI assistant directly from within their editor.
 ==============================================================================
 2. Requirements                                     *copilot-chat-requirements*
 
-- Vim 9.0.0185 or newer
+- Vim 9.0 or newer
 - NerdFonts (optional for pretty icons)
 - GitHub account with Copilot access
 
@@ -96,6 +96,19 @@ Copilot's AI assistant directly from within their editor.
                          doesn't exist, open a new one. Set
                          |g:copilot_chat_open_on_toggle| to 0 to prevent new
                          windows from opening.
+
+                                                      *:CopilotChatSubmit*
+:CopilotChatSubmit       Submit the current prompt in the active chat window.
+                         The chat window also maps <Enter> and <Leader>cs to
+                         this command.
+
+                                                   *:CopilotChatSetActive*
+:CopilotChatSetActive [bufnr]
+                         Set the active chat window. When [bufnr] is omitted,
+                         the current buffer is used.
+
+                                                       *:CopilotChatUsage*
+:CopilotChatUsage        Show Copilot plan and usage stats in a popup.
 
 
 

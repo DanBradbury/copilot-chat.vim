@@ -26,7 +26,7 @@ export def ResetChat(): void
     return
   endif
 
-  var current_buf = bufnr('%')
+  var current_buf: number = bufnr('%')
 
   # Switch to the active chat buffer if not already there
   if current_buf != g:copilot_chat_active_buffer
@@ -44,13 +44,13 @@ enddef
 
 export def SubmitMessage(): void
   auth.GetTokens()
-  var messages = []
-  var pattern = _buffer.SEPARATOR
-  var all_file_lists = []
+  var messages: list<dict<any>> = []
+  var pattern: string = _buffer.SEPARATOR
+  var all_file_lists: list<list<string>> = []
   cursor(1, 1)
 
   while search(pattern, 'W') > 0
-    var role = getline('.') =~# '^Copilot ' ? 'assistant' : 'user'
+    var role: string = getline('.') =~# '^Copilot ' ? 'assistant' : 'user'
     var start_line: number = line('.') + 1
     var end_line: number = search(pattern, 'W')
     if end_line == 0
