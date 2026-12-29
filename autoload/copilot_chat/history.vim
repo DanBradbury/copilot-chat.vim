@@ -9,8 +9,8 @@ import autoload 'copilot_chat/buffer.vim' as _buffer
 # does not exist yet, so existing histories (e.g. on Windows, where the data
 # dir defaults to ~/vimfiles/copilot-chat) are not lost.
 def HistoryDir(): string
-  var dir = g:copilot_chat_data_dir .. '/history'
-  var legacy = expand('~/.vim/copilot-chat/history', 1)
+  var dir: string = g:copilot_chat_data_dir .. '/history'
+  var legacy: string = expand('~/.vim/copilot-chat/history', 1)
   if !isdirectory(dir) && isdirectory(legacy)
     return legacy
   endif
@@ -18,20 +18,20 @@ def HistoryDir(): string
 enddef
 
 export def Save(name: string): string
-  var history_dir = HistoryDir()
+  var history_dir: string = HistoryDir()
   if !isdirectory(history_dir)
     mkdir(history_dir, 'p')
   endif
 
   # Default to current date/time if no name provided
   var filename: string = empty(name) ? strftime('%Y%m%d_%H%M%S') : name
-  var history_file = history_dir .. '/' .. filename .. '.json'
+  var history_file: string = history_dir .. '/' .. filename .. '.json'
 
   # Get chat content
   var chat_content: list<dict<any>> = []
   var current_message: dict<any> = {'role': '', 'content': ''}
 
-  var rows = getbufline(g:copilot_chat_active_buffer, 1, '$')
+  var rows: list<string> = getbufline(g:copilot_chat_active_buffer, 1, '$')
   if !empty(rows) && rows[-1] =~# '^Waiting for response\.*$'
     remove(rows, -1)
   endif
@@ -40,7 +40,7 @@ export def Save(name: string): string
       if !empty(current_message.content)
         add(chat_content, current_message)
       endif
-      var role = line =~# '^Copilot ' ? 'assistant' : 'user'
+      var role: string = line =~# '^Copilot ' ? 'assistant' : 'user'
       current_message = {role: role, content: ''}
       continue
     endif
@@ -66,7 +66,7 @@ export def Save(name: string): string
 enddef
 
 export def Load(name: string): number
-  var history_dir = HistoryDir()
+  var history_dir: string = HistoryDir()
   if !isdirectory(history_dir)
     mkdir(history_dir, 'p')
     echo 'No chat history found'
@@ -78,7 +78,7 @@ export def Load(name: string): number
     return 0
   endif
 
-  var history_file = history_dir .. '/' .. name .. '.json'
+  var history_file: string = history_dir .. '/' .. name .. '.json'
 
   if !filereadable(history_file)
     echo 'Chat history "' .. name .. '" not found'
@@ -105,7 +105,7 @@ export def Load(name: string): number
 enddef
 
 export def Get(): list<string>
-  var history_dir = HistoryDir()
+  var history_dir: string = HistoryDir()
   if !isdirectory(history_dir)
     mkdir(history_dir, 'p')
     return []
@@ -120,7 +120,7 @@ export def Complete(arg_lead: string, cmd_line: any, cursor_pos: number): list<s
 enddef
 
 export def List(): void
-  var histories = Get()
+  var histories: list<string> = Get()
 
   if empty(histories)
     echom 'No saved chat histories'

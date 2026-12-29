@@ -1,15 +1,15 @@
 vim9script
 
 def Color(group: string, attr: string, fallback: string): string
-  var value = synIDattr(synIDtrans(hlID(group)), attr .. '#', 'gui')
+  var value: string = synIDattr(synIDtrans(hlID(group)), attr .. '#', 'gui')
   return value =~# '^#\x\{6}$' ? value : fallback
 enddef
 
 def Blend(base: string, tint: string, percent: number): string
-  var result = '#'
+  var result: string = '#'
   for i in [1, 3, 5]
-    var a = str2nr(base[i : i + 1], 16)
-    var b = str2nr(tint[i : i + 1], 16)
+    var a: number = str2nr(base[i : i + 1], 16)
+    var b: number = str2nr(tint[i : i + 1], 16)
     result ..= printf('%02x', ((100 - percent) * a + percent * b) / 100)
   endfor
   return result
@@ -27,19 +27,19 @@ export def WaitingColor(step: number): void
 enddef
 
 export def Apply(): void
-  var dark = &background ==# 'dark'
-  var bg = Color('Normal', 'bg', dark ? '#282c34' : '#fafafa')
-  var fg = Color('Normal', 'fg', dark ? '#d7dce5' : '#373c46')
+  var dark: bool = &background ==# 'dark'
+  var bg: string = Color('Normal', 'bg', dark ? '#282c34' : '#fafafa')
+  var fg: string = Color('Normal', 'fg', dark ? '#d7dce5' : '#373c46')
   # Keep the three accents recognizable even when a scheme uses unusual hues.
-  var gold = Blend(dark ? '#efc27d' : '#915507', Color('Number', 'fg', fg), 15)
-  var blue = Blend(dark ? '#8dc8ff' : '#195fac', Color('Function', 'fg', fg), 15)
-  var teal = Blend(dark ? '#8cdacb' : '#00756a', Color('Type', 'fg', fg), 15)
-  var muted = Blend(bg, fg, 69)
-  var limited = str2nr(&t_Co) < 256
-  var panel = ' guibg=' .. Blend(bg, fg, 7) .. ' ctermbg=' .. (limited ? 'NONE' : (dark ? '236' : '254'))
-  var amberIndex = limited ? (dark ? 11 : 3) : (dark ? 222 : 130)
-  var blueIndex = limited ? (dark ? 12 : 4) : (dark ? 117 : 25)
-  var grayIndex = limited ? (dark ? 7 : 8) : (dark ? 248 : 241)
+  var gold: string = Blend(dark ? '#efc27d' : '#915507', Color('Number', 'fg', fg), 15)
+  var blue: string = Blend(dark ? '#8dc8ff' : '#195fac', Color('Function', 'fg', fg), 15)
+  var teal: string = Blend(dark ? '#8cdacb' : '#00756a', Color('Type', 'fg', fg), 15)
+  var muted: string = Blend(bg, fg, 69)
+  var limited: bool = str2nr(&t_Co) < 256
+  var panel: string = ' guibg=' .. Blend(bg, fg, 7) .. ' ctermbg=' .. (limited ? 'NONE' : (dark ? '236' : '254'))
+  var amberIndex: number = limited ? (dark ? 11 : 3) : (dark ? 222 : 130)
+  var blueIndex: number = limited ? (dark ? 12 : 4) : (dark ? 117 : 25)
+  var grayIndex: number = limited ? (dark ? 7 : 8) : (dark ? 248 : 241)
 
   Paint('Heading', gold, amberIndex, 'bold')
   Paint('Section', blue, blueIndex, 'bold')

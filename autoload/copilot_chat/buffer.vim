@@ -1,6 +1,7 @@
 vim9script
 scriptencoding utf-8
 
+import autoload 'copilot_chat/auth.vim' as auth
 import autoload 'copilot_chat/config.vim' as config
 import autoload 'copilot_chat/theme.vim' as theme
 import autoload 'copilot_chat/markdown.vim' as markdown
@@ -32,6 +33,7 @@ def WindowSplit(): void
 enddef
 
 export def Create(): void
+  auth.VerifySignin()
   WindowSplit()
 
   enew
@@ -75,12 +77,12 @@ export def HasActiveChat(): bool
 enddef
 
 export def FocusActiveChat(): void
-  var current_buf = bufnr('%')
+  var current_buf: number = bufnr('%')
   if !HasActiveChat()
     return
   endif
 
-  var copilot_chat_winnr_in_current_tab = bufwinnr(g:copilot_chat_active_buffer)
+  var copilot_chat_winnr_in_current_tab: number = bufwinnr(g:copilot_chat_active_buffer)
   if copilot_chat_winnr_in_current_tab != -1
     win_gotoid(win_getid(copilot_chat_winnr_in_current_tab))
     return
@@ -107,8 +109,8 @@ export def ToggleActiveChat(): void
 enddef
 
 export def Separator(role: string): string
-  var label = role ==# 'assistant' ? 'Copilot ' : 'You '
-  var width = winwidth(0) - getwininfo(win_getid())[0].textoff
+  var label: string = role ==# 'assistant' ? 'Copilot ' : 'You '
+  var width: number = winwidth(0) - getwininfo(win_getid())[0].textoff
   return label .. repeat('─', max([1, (width - strlen(label)) / strdisplaywidth('─')]))
 enddef
 
@@ -117,8 +119,8 @@ export def AddInputSeparator(move_to_end: bool = true): void
   AppendMessage('')
   # A job callback may run while the user is idle or editing another split.
   # Render the completed transcript now instead of waiting for TextChanged.
-  var buf = g:copilot_chat_active_buffer
-  var win = bufwinid(buf)
+  var buf: number = g:copilot_chat_active_buffer
+  var win: number = bufwinid(buf)
   if win != -1
     win_execute(win, 'call copilot_chat#markdown#Refresh()')
     if move_to_end
@@ -129,9 +131,9 @@ export def AddInputSeparator(move_to_end: bool = true): void
 enddef
 
 export def WaitingForResponse(): void
-  var buf = g:copilot_chat_active_buffer
+  var buf: number = g:copilot_chat_active_buffer
   AppendMessage('Waiting for response')
-  var step = 0
+  var step: number = 0
   timer_start(500, (timer) => {
     var last = getbufline(buf, '$')
     if empty(last) || last[0] !~# '^Waiting for response\.*$'
@@ -188,7 +190,7 @@ export def WelcomeMessage(): void
 enddef
 
 export def SetActive(buf: any): void
-  var safe_buf = str2nr(buf)
+  var safe_buf: number = str2nr(buf)
   if safe_buf == 0
     safe_buf = bufnr('%')
   endif
@@ -197,7 +199,7 @@ export def SetActive(buf: any): void
     return
   endif
 
-  var bufinfo = getbufinfo(safe_buf)
+  var bufinfo: list<dict<any>> = getbufinfo(safe_buf)
   if empty(bufinfo)
     echom 'Invlid buffer number'
     return
@@ -215,7 +217,7 @@ enddef
 export def OnDelete(bufnr_string: string): void
   var bufnr: number = str2nr(bufnr_string)
   if g:copilot_chat_zombie_buffer != -1
-    var bufinfo = getbufinfo(g:copilot_chat_zombie_buffer)
+    var bufinfo: list<dict<any>> = getbufinfo(g:copilot_chat_zombie_buffer)
     if !empty(bufinfo) # Check if the buffer wasn't wiped out by the user
       execute 'bwipeout' .. g:copilot_chat_zombie_buffer
     endif
@@ -234,11 +236,11 @@ export def Resize(): void
   if g:copilot_chat_active_buffer == -1
     return
   endif
-  var current_tab = tabpagenr()
+  var current_tab: number = tabpagenr()
 
   for tabnr in range(1, tabpagenr('$'))
     execute 'normal!' tabnr .. 'gt'
-    var current_window = winnr()
+    var current_window: number = winnr()
 
     for winnr in range(1, winnr('$'))
       execute $':{winnr} wincmd w'
@@ -246,9 +248,9 @@ export def Resize(): void
         continue
       endif
       for n in range(1, line('$'))
-        var row = getline(n)
+        var row: string = getline(n)
         if row =~# SEPARATOR
-          var updated = Separator(row =~# '^Copilot ' ? 'assistant' : 'user')
+          var updated: string = Separator(row =~# '^Copilot ' ? 'assistant' : 'user')
           if updated !=# row
             setline(n, updated)
           endif

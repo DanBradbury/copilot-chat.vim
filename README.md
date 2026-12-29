@@ -2,7 +2,12 @@
 
 # Copilot Chat for Vim
 
-[![Vint](https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/lint.yml/badge.svg)](https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/lint.yml) [![Test](https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/test.yml/badge.svg)](https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/test.yml)
+<p align="center">
+  <a href="https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/DanBradbury/copilot-chat.vim/test.yml?branch=main&event=push&style=flat-square&logo=vim&logoColor=ffffff&label=CI&labelColor=1E40AF&color=347D39" alt="CI status" /></a>
+  <a href="https://github.com/DanBradbury/copilot-chat.vim/actions/workflows/lint.yml"><img src="https://img.shields.io/github/actions/workflow/status/DanBradbury/copilot-chat.vim/lint.yml?branch=main&event=push&style=flat-square&logo=vim&logoColor=ffffff&label=vinter&labelColor=FAAF3F&color=347D39" alt="vinter lint status" /></a>
+  <a href="https://www.vim.org"><img src="https://img.shields.io/badge/Vim-9.0%2B-019733?style=flat-square&logo=vim&logoColor=ffffff" alt="Requires Vim 9.0 or later" /></a>
+  <a href="https://github.com/DanBradbury/copilot-chat.vim/blob/main/LICENSE"><img src="https://img.shields.io/github/license/DanBradbury/copilot-chat.vim?style=flat-square" alt="License" /></a>
+</p>
 
 Copilot Chat functionality without having to leave Vim.
 
@@ -24,7 +29,7 @@ Nvim folks will be able to use [CopilotChat.nvim](https://github.com/CopilotC-Nv
 
 ## Requirements
 
-- [Vim 9.0+](https://github.com/vim/vim)
+- [Vim 9.0 or later](https://github.com/vim/vim)
 - [Nerd Fonts](https://www.nerdfonts.com) (Optional for pretty icons)
 - Active GitHub Copilot subscription
 
@@ -94,7 +99,7 @@ filetype plugin indent on
 
 ## Setup
 
-1. After installing the plugin, the first time you launch Vim you'll be presented with the device registration page in your default browser
+1. After installing the plugin, open a chat with `:CopilotChatOpen` or `:CopilotChat`. The first use starts device registration in your default browser
 2. Follow the steps on the page and paste the Device Code when prompted
 3. Once completed, press `<Enter>` back in Vim to complete the registration process
 4. Start chatting with Copilot (`:CopilotChatOpen`, `:CopilotChat simple question`, etc.)
@@ -108,7 +113,8 @@ filetype plugin indent on
 | `:CopilotChatOpen` | Open a new Copilot chat window (default: vsplit right) |
 | `:CopilotChatFocus` | Focus the currently active chat window |
 | `:CopilotChatReset` | Reset the current chat window |
-| `:CopilotChatClose` | Close the current chat window |
+| `:CopilotChatToggle` | Toggle the chat window; closes it when the chat is focused |
+| `:CopilotChatSubmit` | Submit the current prompt in the active chat window |
 | `:CopilotChatConfig` | Open `config.json` for default settings |
 | `:CopilotChatModels` | View available models / select active model |
 | `:CopilotChatSave [name]` | Save chat history (uses timestamp if no name provided) |

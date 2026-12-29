@@ -1,6 +1,15 @@
 vim9script
 scriptencoding utf-8
 
+if exists('g:loaded_copilot_chat')
+  finish
+endif
+if v:version < 900
+  echoerr 'copilot-chat.vim requires Vim 9.0 or later'
+  finish
+endif
+g:loaded_copilot_chat = 1
+
 import autoload 'copilot_chat.vim' as copilot
 import autoload 'copilot_chat/api.vim' as api
 import autoload 'copilot_chat/buffer.vim' as _buffer
@@ -9,15 +18,10 @@ import autoload 'copilot_chat/theme.vim' as theme
 import autoload 'copilot_chat/config.vim' as config
 import autoload 'copilot_chat/history.vim' as history
 import autoload 'copilot_chat/models.vim' as models
-import autoload 'copilot_chat/auth.vim' as auth
 
-if exists('g:loaded_copilot_chat')
-  finish
-endif
-g:loaded_copilot_chat = 1
 g:copilot_chat_prompts = {}
 g:copilot_chat_active_buffer = -1
-var vim_dir = expand(split(&rtp, ',')[0])
+var vim_dir: string = expand(split(&rtp, ',')[0])
 g:copilot_chat_data_dir = get(g:, 'copilot_chat_data_dir', vim_dir .. '/copilot-chat')
 g:copilot_chat_zombie_buffer = -1
 g:copilot_reuse_active_chat = get(g:, 'copilot_reuse_active_chat', 0)
@@ -29,8 +33,6 @@ g:copilot_chat_file_cache_timeout = get(g:, 'copilot_chat_file_cache_timeout', 5
 g:copilot_chat_token = ''
 g:copilot_chat_available_models = []
 g:copilot_chat_model_multipliers = {}
-
-auth.VerifySignin()
 
 command! -nargs=0 CopilotChatOpen copilot.OpenChat()
 command! -nargs=1 CopilotChat copilot.StartChat(<q-args>)

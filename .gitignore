@@ -3,3 +3,4 @@
 test/results.log
 test/profile.log
 test/coverage-missed.txt
+.ci-vinter/

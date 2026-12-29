@@ -25,7 +25,9 @@ var output: list<string> = []
 def Print(line: string)
   output->add(line)
   if has('unix')
-    writefile([line], '/dev/stdout', 'a')
+    # /dev/stdout is missing on some headless setups; results.log still
+    # records the run, and a failed write must not change the exit code.
+    silent! writefile([line], '/dev/stdout', 'a')
   endif
 enddef
 
@@ -69,6 +71,9 @@ if coverage
 endif
 
 runtime plugin/copilot_chat.vim
+# Snapshot before any test command runs, so a later test can assert that
+# loading the plugin did not start sign-in.
+g:copilot_chat_test_signin_at_load = get(g:, 'copilot_chat_signin_started', false)
 
 # ---------------------------------------------------------------------------
 # 2. Compile check
